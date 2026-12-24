@@ -894,8 +894,7 @@ export class TemplateService {
       const template = await adminPb
         .collection(Collections.TEMPLATES)
         .getOne<Template>(id, { 
-          expand: 'owner',
-          fields: 'id,title,description,owner,visibility,instanceCount,ratingSum,ratingCount,created,updated,expand.owner.id,expand.owner.displayName,expand.owner.avatarUrl'
+          fields: 'id,title,description,owner,visibility,instanceCount,ratingSum,ratingCount,created,updated'
         });
       
       return template;

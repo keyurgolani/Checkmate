@@ -9,47 +9,29 @@
  */
 
 import { NextResponse } from 'next/server';
-import { jsonResponseWithLogout, getAuthCookie } from '@/lib/auth-cookies';
-import { resetDemoUserData } from '@/app/api/auth/demo-reset/route';
+import { jsonResponseWithLogout } from '@/lib/auth-cookies';
+import { createSuperuserClient } from '@/lib/pocketbase';
+import { getVerifiedServerAuth } from '@/lib/server-auth';
+import { isDemoUser, resetDemoUserData } from '@/lib/services/demo';
+import { errorMessage } from '@/lib/utils';
 
 interface SignOutResponse {
   success: boolean;
   message: string;
 }
 
-const DEMO_EMAIL = process.env.DEMO_USER_EMAIL || 'demo@checkmate.local';
-
 export async function POST(): Promise<NextResponse<SignOutResponse>> {
+  // Signing out always succeeds, even if the demo data could not be wiped.
   try {
-    const authData = await getAuthCookie();
-    const userEmail = authData?.model?.email as string | undefined;
-    const userId = authData?.model?.id as string | undefined;
-
-    if (userEmail === DEMO_EMAIL && userId) {
-      try {
-        await resetDemoUserData(userId);
-      } catch (resetError) {
-        console.error('[Sign Out] Demo reset failed:', resetError);
-      }
+    const { user } = await getVerifiedServerAuth();
+    if (isDemoUser(user)) {
+      await resetDemoUserData(await createSuperuserClient(), user.id);
     }
-
-    return jsonResponseWithLogout(
-      {
-        success: true,
-        message: 'Successfully signed out',
-      },
-      200
-    );
   } catch (error) {
-    console.error('Sign out error:', error);
-    return jsonResponseWithLogout(
-      {
-        success: true,
-        message: 'Signed out',
-      },
-      200
-    );
+    console.error('[Sign Out] Demo reset failed:', errorMessage(error));
   }
+
+  return jsonResponseWithLogout({ success: true, message: 'Successfully signed out' }, 200);
 }
 
 export async function GET(): Promise<NextResponse> {

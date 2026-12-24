@@ -9,6 +9,7 @@ yarn-error.log*
 out
 
 # Testing
+.cache
 coverage
 *.test.ts
 *.test.tsx

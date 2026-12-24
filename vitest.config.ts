@@ -5,6 +5,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    globalSetup: ['./src/test/global-setup.ts'],
     include: ['**/*.test.ts', '**/*.property.test.ts'],
     exclude: ['node_modules', '.next'],
     coverage: {

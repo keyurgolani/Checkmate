@@ -6,12 +6,7 @@
  * - Test basic CRUD operations via PocketBase Admin
  * - Ensure all collection rules work correctly
  * 
- * SETUP INSTRUCTIONS:
- * 1. Start PocketBase: npm run pocketbase:up
- * 2. Open PocketBase Admin: http://127.0.0.1:8090/_/
- * 3. Create an admin account
- * 4. Import schema: Settings > Import collections > paste contents of docker/pocketbase/pb_schema.json
- * 5. Run tests: npm test src/test/backend-verification.test.ts
+ * PocketBase is started by src/test/global-setup.ts.
  */
 
 import { describe, it, expect, beforeAll } from 'vitest';
@@ -131,7 +126,7 @@ describe('Backend Setup Verification', () => {
       }
       
       const usersCollection = await pb.collections.getOne('users');
-      const fieldNames = usersCollection.schema.map((f: { name: string }) => f.name);
+      const fieldNames = usersCollection.fields.map((f: { name: string }) => f.name);
 
       expect(fieldNames).toContain('displayName');
       expect(fieldNames).toContain('avatarUrl');
@@ -146,7 +141,7 @@ describe('Backend Setup Verification', () => {
       }
       
       const collection = await pb.collections.getOne('workspaces');
-      const fieldNames = collection.schema.map((f: { name: string }) => f.name);
+      const fieldNames = collection.fields.map((f: { name: string }) => f.name);
 
       expect(fieldNames).toContain('owner');
       expect(fieldNames).toContain('name');
@@ -163,7 +158,7 @@ describe('Backend Setup Verification', () => {
       }
       
       const collection = await pb.collections.getOne('blueprints');
-      const fieldNames = collection.schema.map((f: { name: string }) => f.name);
+      const fieldNames = collection.fields.map((f: { name: string }) => f.name);
 
       expect(fieldNames).toContain('workspace');
       expect(fieldNames).toContain('owner');
@@ -183,7 +178,7 @@ describe('Backend Setup Verification', () => {
       }
       
       const collection = await pb.collections.getOne('items');
-      const fieldNames = collection.schema.map((f: { name: string }) => f.name);
+      const fieldNames = collection.fields.map((f: { name: string }) => f.name);
 
       expect(fieldNames).toContain('blueprint');
       expect(fieldNames).toContain('parent');
@@ -203,7 +198,7 @@ describe('Backend Setup Verification', () => {
       }
       
       const collection = await pb.collections.getOne('collaborators');
-      const fieldNames = collection.schema.map((f: { name: string }) => f.name);
+      const fieldNames = collection.fields.map((f: { name: string }) => f.name);
 
       expect(fieldNames).toContain('blueprint');
       expect(fieldNames).toContain('user');
@@ -220,7 +215,7 @@ describe('Backend Setup Verification', () => {
       }
       
       const collection = await pb.collections.getOne('instances');
-      const fieldNames = collection.schema.map((f: { name: string }) => f.name);
+      const fieldNames = collection.fields.map((f: { name: string }) => f.name);
 
       expect(fieldNames).toContain('blueprint');
       expect(fieldNames).toContain('user');
@@ -238,7 +233,7 @@ describe('Backend Setup Verification', () => {
       }
       
       const collection = await pb.collections.getOne('instanceItems');
-      const fieldNames = collection.schema.map((f: { name: string }) => f.name);
+      const fieldNames = collection.fields.map((f: { name: string }) => f.name);
 
       expect(fieldNames).toContain('instance');
       expect(fieldNames).toContain('sourceItem');
@@ -259,7 +254,7 @@ describe('Backend Setup Verification', () => {
       }
       
       const collection = await pb.collections.getOne('notifications');
-      const fieldNames = collection.schema.map((f: { name: string }) => f.name);
+      const fieldNames = collection.fields.map((f: { name: string }) => f.name);
 
       expect(fieldNames).toContain('user');
       expect(fieldNames).toContain('type');
@@ -277,7 +272,7 @@ describe('Backend Setup Verification', () => {
       }
       
       const collection = await pb.collections.getOne('activityLog');
-      const fieldNames = collection.schema.map((f: { name: string }) => f.name);
+      const fieldNames = collection.fields.map((f: { name: string }) => f.name);
 
       expect(fieldNames).toContain('user');
       expect(fieldNames).toContain('resourceType');
@@ -371,13 +366,13 @@ describe('Backend Setup Verification', () => {
       }
       
       const collection = await pb.collections.getOne('blueprints');
-      const visibilityField = collection.schema.find((f: { name: string }) => f.name === 'visibility');
+      const visibilityField = collection.fields.find((f: { name: string }) => f.name === 'visibility');
       
       expect(visibilityField).toBeDefined();
       expect(visibilityField?.type).toBe('select');
-      expect(visibilityField?.options?.values).toContain('private');
-      expect(visibilityField?.options?.values).toContain('public');
-      expect(visibilityField?.options?.values).toContain('shared');
+      expect(visibilityField?.values).toContain('private');
+      expect(visibilityField?.values).toContain('public');
+      expect(visibilityField?.values).toContain('shared');
     });
 
     it('should have collaborators permissionLevel with correct options', async () => {
@@ -388,13 +383,13 @@ describe('Backend Setup Verification', () => {
       }
       
       const collection = await pb.collections.getOne('collaborators');
-      const permissionField = collection.schema.find((f: { name: string }) => f.name === 'permissionLevel');
+      const permissionField = collection.fields.find((f: { name: string }) => f.name === 'permissionLevel');
       
       expect(permissionField).toBeDefined();
       expect(permissionField?.type).toBe('select');
-      expect(permissionField?.options?.values).toContain('viewer');
-      expect(permissionField?.options?.values).toContain('editor');
-      expect(permissionField?.options?.values).toContain('admin');
+      expect(permissionField?.values).toContain('viewer');
+      expect(permissionField?.values).toContain('editor');
+      expect(permissionField?.values).toContain('admin');
     });
 
     it('should have items itemType with correct options', async () => {
@@ -405,12 +400,12 @@ describe('Backend Setup Verification', () => {
       }
       
       const collection = await pb.collections.getOne('items');
-      const itemTypeField = collection.schema.find((f: { name: string }) => f.name === 'itemType');
+      const itemTypeField = collection.fields.find((f: { name: string }) => f.name === 'itemType');
       
       expect(itemTypeField).toBeDefined();
       expect(itemTypeField?.type).toBe('select');
-      expect(itemTypeField?.options?.values).toContain('task');
-      expect(itemTypeField?.options?.values).toContain('reference');
+      expect(itemTypeField?.values).toContain('task');
+      expect(itemTypeField?.values).toContain('reference');
     });
   });
 });

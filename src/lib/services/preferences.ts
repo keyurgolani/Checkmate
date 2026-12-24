@@ -10,8 +10,9 @@
 import PocketBase, { ClientResponseError } from 'pocketbase';
 import { getPocketBaseClient } from '../pocketbase';
 import { makeServiceAccessor } from './_service-factory';
-import type { User, UserPreferences } from '../pocketbase-types';
+import type { DashboardSummary, User, UserPreferences } from '../pocketbase-types';
 import { type Result, ok, err } from '../result';
+import { hidePreferenceKeys } from '../stored-keys';
 
 // ============================================================================
 // Constants
@@ -198,6 +199,12 @@ export class PreferencesService {
    * @returns Current preferences or defaults
    */
   async getPreferences(): Promise<PreferencesResult> {
+    const result = await this.readPreferences();
+    return result.success ? ok(hidePreferenceKeys(result.data)) : result;
+  }
+
+  /** The preferences exactly as stored, for merging changes into them. */
+  private async readPreferences(): Promise<PreferencesResult> {
     try {
       const userId = this.pb.authStore.record?.id;
       if (!userId) {
@@ -261,7 +268,7 @@ export class PreferencesService {
       }
 
       // Get current preferences
-      const currentResult = await this.getPreferences();
+      const currentResult = await this.readPreferences();
       if (!currentResult.success) {
         return currentResult;
       }
@@ -284,10 +291,19 @@ export class PreferencesService {
         preferences: updatedPreferences,
       });
 
-      return ok(updatedPreferences);
+      return ok(hidePreferenceKeys(updatedPreferences));
     } catch (caught) {
       return err(parseError(caught));
     }
+  }
+
+  /** Stores the summary next to the other preferences, which stay as they are. */
+  async saveDashboardSummary(dashboardSummary: DashboardSummary): Promise<void> {
+    const current = await this.readPreferences();
+    if (!current.success) throw new Error(current.error.message);
+    await this.pb.collection('users').update(this.pb.authStore.record!.id, {
+      preferences: { ...current.data, dashboardSummary },
+    });
   }
 
   /**

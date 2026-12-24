@@ -8,7 +8,9 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerAuth } from '@/lib/server-auth';
+import { createSuperuserClient } from '@/lib/pocketbase';
+import { getServerAuth, getVerifiedServerAuth } from '@/lib/server-auth';
+import { getPublicProfiles } from '@/lib/services/public-profiles';
 import { TemplateService, TemplateErrorCodes } from '@/lib/services/template';
 import { CollaborationService, CollaborationErrorCodes } from '@/lib/services/collaboration';
 import { PermissionLevel, Visibility, type Collaborator } from '@/lib/pocketbase-types';
@@ -127,13 +129,19 @@ export async function GET(
       );
     }
 
-    const result = await collaborationService.getCollaborators(templateId, { includeUser: true });
+    const result = await collaborationService.getCollaborators(templateId);
     if (!result.success) {
       return NextResponse.json(
         { success: false, error: { code: result.error.code, message: result.error.message, timestamp: new Date().toISOString() } },
         { status: 500 }
       );
     }
+
+    const profiles = await getPublicProfiles(await createSuperuserClient(), result.data.map((collab) => collab.user));
+    const toUser = (userId: string): CollaboratorResponse['user'] => {
+      const profile = profiles.get(userId);
+      return profile && { id: profile.id, email: profile.email, displayName: profile.displayName };
+    };
 
     const collaborators: CollaboratorResponse[] = result.data.map((collab: Collaborator) => ({
       id: collab.id,
@@ -142,7 +150,7 @@ export async function GET(
       permissionLevel: collab.permissionLevel,
       invitedAt: collab.invitedAt,
       acceptedAt: collab.acceptedAt,
-      user: collab.expand?.user ? { id: collab.expand.user.id, email: collab.expand.user.email, displayName: collab.expand.user.displayName } : undefined,
+      user: toUser(collab.user),
     }));
 
     return NextResponse.json({ success: true, collaborators });
@@ -166,7 +174,7 @@ export async function POST(
 ): Promise<NextResponse<InviteCollaboratorResponse>> {
   try {
     const { id: templateId } = await context.params;
-    const { isAuthenticated, user, pb } = await getServerAuth();
+    const { isAuthenticated, user, pb } = await getVerifiedServerAuth();
 
     if (!isAuthenticated || !user) {
       return NextResponse.json(
@@ -192,7 +200,8 @@ export async function POST(
     }
 
     const templateService = new TemplateService(pb);
-    const collaborationService = new CollaborationService(pb);
+    const superuser = await createSuperuserClient();
+    const collaborationService = new CollaborationService(pb, superuser);
 
     const templateResult = await templateService.getById(templateId);
     if (!templateResult.success || !templateResult.data) {
@@ -211,21 +220,11 @@ export async function POST(
       );
     }
 
-    const { createAdminClient } = await import('@/lib/pocketbase');
-    const adminPb = await createAdminClient();
-
-    if (!adminPb.authStore.isValid) {
-      return NextResponse.json(
-        { success: false, error: { code: CollaborationErrorCodes.UNKNOWN_ERROR, message: 'Server configuration error: Admin authentication failed', timestamp: new Date().toISOString() } },
-        { status: 500 }
-      );
-    }
-
     const result = await collaborationService.invite({
       blueprintId: templateId,
       email: body.email,
       permissionLevel: body.permissionLevel,
-    }, { userLookupDb: adminPb });
+    }, { userLookupDb: superuser });
 
     if (!result.success) {
       const statusCode = getStatusCodeForError(result.error.code);

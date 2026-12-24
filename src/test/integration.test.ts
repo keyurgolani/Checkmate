@@ -105,7 +105,7 @@ describe('Integration Tests - Complex Scenarios', () => {
         path: '1',
         itemType: ItemType.TASK,
         content: 'Task A1',
-        position: 0,
+        position: 1,
       });
 
       await pbNested.collection('items').create({
@@ -129,7 +129,7 @@ describe('Integration Tests - Complex Scenarios', () => {
         path: '1',
         itemType: ItemType.TASK,
         content: 'Task B1',
-        position: 0,
+        position: 1,
       });
 
       await pbNested.collection('items').create({
@@ -155,7 +155,7 @@ describe('Integration Tests - Complex Scenarios', () => {
         itemType: ItemType.REFERENCE,
         content: 'Reference to Template B',
         reference: templateB.id,
-        position: 0,
+        position: 1,
       });
 
       // Verify all templates were created
@@ -196,7 +196,7 @@ describe('Integration Tests - Complex Scenarios', () => {
         itemType: ItemType.REFERENCE,
         content: 'Reference to T2',
         reference: t2.id,
-        position: 0,
+        position: 1,
       });
 
       // Try to make T2 reference T1 (circular dependency)
@@ -207,7 +207,7 @@ describe('Integration Tests - Complex Scenarios', () => {
         itemType: ItemType.REFERENCE,
         content: 'Reference to T1',
         reference: t1.id,
-        position: 0,
+        position: 1,
       });
 
       // Note: Circular dependency detection should be implemented in application logic
@@ -286,7 +286,7 @@ describe('Integration Tests - Complex Scenarios', () => {
         path: '1',
         itemType: ItemType.TASK,
         content: 'Parent Task',
-        position: 0,
+        position: 1,
       });
 
       // Create 3 child items
@@ -298,7 +298,7 @@ describe('Integration Tests - Complex Scenarios', () => {
           path: `1.${i + 1}`,
           itemType: ItemType.TASK,
           content: `Child Task ${i + 1}`,
-          position: i,
+          position: i + 1,
         });
         childItems.push(child as Item);
       }
@@ -468,7 +468,7 @@ describe('Integration Tests - Complex Scenarios', () => {
         path: '1',
         itemType: ItemType.TASK,
         content: 'Shared Task',
-        position: 0,
+        position: 1,
       });
     });
 
@@ -830,7 +830,7 @@ describe('Integration Tests - Complex Scenarios', () => {
         path: '1',
         itemType: ItemType.TASK,
         content: 'Secret Task 1 - Should not be visible',
-        position: 0,
+        position: 1,
       });
 
       await pbOwner.collection('items').create({
@@ -855,7 +855,7 @@ describe('Integration Tests - Complex Scenarios', () => {
         path: '1',
         itemType: ItemType.TASK,
         content: 'Public Task 1',
-        position: 0,
+        position: 1,
       });
 
       // Add a reference to the private template
@@ -978,7 +978,7 @@ describe('Integration Tests - Complex Scenarios', () => {
         path: '1',
         itemType: ItemType.TASK,
         content: 'Another Secret Task',
-        position: 0,
+        position: 1,
       });
 
       // Create a public template that references BOTH private templates
@@ -996,7 +996,7 @@ describe('Integration Tests - Complex Scenarios', () => {
         itemType: ItemType.REFERENCE,
         content: 'Reference to first private template',
         reference: privateTemplate.id,
-        position: 0,
+        position: 1,
       });
 
       // Add reference to second private template

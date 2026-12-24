@@ -40,3 +40,8 @@ export function formatTodayDate(): string {
   const year = date.getUTCFullYear();
   return `${month}/${day}/${year}`;
 }
+
+/** The message of a caught error. Log this, not the error: SDK errors can carry request headers. */
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "unknown error";
+}

@@ -33,6 +33,9 @@ npm run dev
 ### Running Tests
 
 ```bash
+# Get the PocketBase binary the tests run against (once, needs Docker)
+npm run test:setup
+
 # Run all tests
 npm test
 

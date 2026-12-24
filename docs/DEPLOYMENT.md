@@ -62,8 +62,8 @@ cd Checkmate
 # 2. Copy environment file
 cp .env.example .env
 
-# 3. Configure your Cloudflare Tunnel token (see detailed guide)
-# Edit .env and set CLOUDFLARE_TUNNEL_TOKEN
+# 3. Edit .env: set the secrets (see Environment Variables Reference)
+# and CLOUDFLARE_TUNNEL_TOKEN (see detailed guide)
 
 # 4. Start with Cloudflare Tunnel
 docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d
@@ -306,6 +306,10 @@ sudo systemctl reload nginx
 | ---------------------------- | ------------------------------------- | -------------------------------------- |
 | `NEXT_PUBLIC_POCKETBASE_URL` | Public URL for PocketBase API         | `https://api.checkmate.yourdomain.com` |
 | `POCKETBASE_URL`             | Internal URL for server-side requests | `http://pocketbase:8090`               |
+| `PB_ADMIN_EMAIL`             | PocketBase superuser email            | `you@yourdomain.com`                   |
+| `PB_ADMIN_PASSWORD`          | PocketBase superuser password, at least 12 characters | output of `openssl rand -base64 32` |
+
+PocketBase and the app need the same `PB_ADMIN_*` values. There is no default password: PocketBase refuses its first start and the app refuses every start without one.
 
 ### Optional Variables
 
@@ -315,8 +319,26 @@ sudo systemctl reload nginx
 | `POCKETBASE_PORT`         | Port for PocketBase          | `8090`       |
 | `NODE_ENV`                | Node environment             | `production` |
 | `CLOUDFLARE_TUNNEL_TOKEN` | Cloudflare Tunnel token      | -            |
-| `PB_ADMIN_EMAIL`          | PocketBase admin email       | -            |
-| `PB_ADMIN_PASSWORD`       | PocketBase admin password    | -            |
+| `PROVIDER_KEY_SECRET`     | Encrypts saved AI and web research keys (32+ characters). Without it, keys cannot be saved or used | - |
+| `RELAY_TOKEN_SECRET`      | Protects AI requests to services on a user's local network (32+ characters). Without it, they are off | - |
+| `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD` | Demo account. It exists only when both are set | - |
+| `NEXT_PUBLIC_DEMO_USER_EMAIL` | Shows the demo link; same address as `DEMO_USER_EMAIL` | - |
+
+### Changing the admin password
+
+`PB_ADMIN_PASSWORD` creates the superuser on the first start only. To change it later, put the new value in `.env` and set the same value in the database. The second command reads it from the container, so it does not end up in your shell history:
+
+```bash
+docker compose up -d --force-recreate pocketbase
+docker compose exec pocketbase sh -c '/pb/pocketbase superuser upsert "$PB_ADMIN_EMAIL" "$PB_ADMIN_PASSWORD"'
+docker compose up -d --force-recreate nextjs
+```
+
+### Changing the other secrets
+
+- `PROVIDER_KEY_SECRET`: saved keys can no longer be read afterwards. Users have to enter them again.
+- `RELAY_TOKEN_SECRET`: only AI requests that are running at that moment fail.
+- `DEMO_USER_PASSWORD`: the demo account gets the new password when the app starts.
 
 ### OAuth Configuration (Optional)
 
@@ -468,6 +490,21 @@ docker compose pull
 # Rebuild and restart
 docker compose up -d --build
 ```
+
+### Upgrading from 1.0.0
+
+This upgrade tightens the access rules and removes all default passwords. Update PocketBase and the app together: an old app puts its own, older rules back when it starts.
+
+1. [Back up](#manual-backup) the PocketBase data.
+2. In `.env`, set `PROVIDER_KEY_SECRET` and `RELAY_TOKEN_SECRET`. To keep the demo account, set `DEMO_USER_PASSWORD` to a new value. If you do not use it, delete the account in the PocketBase dashboard.
+3. If you ever used the default admin password, [change it](#changing-the-admin-password). The app does not start with the old default.
+4. Update both services as described above.
+5. Check the logs. PocketBase applies the migration `1798070400_tighten_access_rules.js`, the app prints `Schema import complete`, and there is no `[Provider Keys] ❌` line.
+6. Replace the AI and web research keys that were saved before the upgrade. They are now encrypted, but older versions stored them as plain text, so backups can still contain them.
+
+To go back, restore the backup from step 1 together with the old images.
+
+What changes for users: invited collaborators get access once they accept, notifications can only be created by the server, and other people's account records are no longer readable. A local AI service that needs an API key is called by the server instead of the browser.
 
 ### Updating with Cloudflare Tunnel
 

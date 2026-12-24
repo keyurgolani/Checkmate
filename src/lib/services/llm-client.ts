@@ -19,12 +19,16 @@ async function directFetch(url: string, body: unknown, signal?: AbortSignal) {
   return res.json();
 }
 
+/**
+ * The server uses the AI settings saved for the account. `settings` only
+ * decides the route here, except in fetchModels, which tries unsaved settings.
+ */
 export const llmClient = {
   async generate(settings: LLMSettings, query: string, callbacks?: LLMClientCallbacks) {
     if (needsRelay(settings)) {
-      return executeRelayWorkflow('generate', { settings, query }, callbacks);
+      return executeRelayWorkflow('generate', { query }, callbacks);
     }
-    return directFetch('/api/llm/generate', { settings, query }, callbacks?.signal);
+    return directFetch('/api/llm/generate', { query }, callbacks?.signal);
   },
 
   async fetchModels(settings: LLMSettings, callbacks?: LLMClientCallbacks) {
@@ -36,15 +40,15 @@ export const llmClient = {
 
   async improve(settings: LLMSettings, params: Record<string, unknown>, callbacks?: LLMClientCallbacks) {
     if (needsRelay(settings)) {
-      return executeRelayWorkflow('improve', { settings, ...params }, callbacks);
+      return executeRelayWorkflow('improve', params, callbacks);
     }
-    return directFetch('/api/llm/improve', { settings, ...params }, callbacks?.signal);
+    return directFetch('/api/llm/improve', params, callbacks?.signal);
   },
 
   async enhance(settings: LLMSettings, params: Record<string, unknown>, callbacks?: LLMClientCallbacks) {
     if (needsRelay(settings)) {
-      return executeRelayWorkflow('enhance', { settings, ...params }, callbacks);
+      return executeRelayWorkflow('enhance', params, callbacks);
     }
-    return directFetch('/api/llm/enhance', { settings, ...params }, callbacks?.signal);
+    return directFetch('/api/llm/enhance', params, callbacks?.signal);
   },
 };

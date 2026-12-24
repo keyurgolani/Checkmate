@@ -97,3 +97,6 @@ docs/superpowers/
 
 # Claude Code session artifacts
 /.claude/
+
+# local PocketBase binary used by the tests
+/.cache/
