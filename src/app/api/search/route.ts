@@ -236,7 +236,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<SearchResp
     // Format templates with step counts
     const owners = await getPublicProfiles(adminPb, result.data.items.map((blueprint) => blueprint.owner)).catch(() => null);
     const formattedTemplates = result.data.items.map((blueprint, index) =>
-      formatBlueprint(blueprint as any, stepCounts[index] ?? 0, owners?.get(blueprint.owner))
+      formatBlueprint(blueprint, stepCounts[index] ?? 0, owners?.get(blueprint.owner))
     );
 
     return NextResponse.json({

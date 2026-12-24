@@ -153,7 +153,7 @@ export function SettingsForm({ user }: SettingsFormProps) {
 
     try {
       const data = await llmClient.fetchModels({
-        provider: llmProvider as any,
+        provider: llmProvider as LLMProvider,
         apiKey: llmApiKey || null,
         hasApiKey: llmKeySaved,
         baseUrl: llmBaseUrl,
