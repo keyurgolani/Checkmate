@@ -17,7 +17,7 @@
     },
     "unit": {
       "failureClass": "test",
-      "repro": "npm run test:unit && npx tsc --noEmit -p src/lib/domain/tsconfig.json"
+      "repro": "npm run test:unit && npx tsc --noEmit && npx tsc --noEmit -p src/lib/domain/tsconfig.json"
     },
     "backend": {
       "failureClass": "test",
@@ -74,7 +74,7 @@
     {
       "name": "fixture",
       "jobs": ["unit", "backend"],
-      "paths": ["docker/pocketbase/pb_schema.json"]
+      "paths": ["docker/pocketbase/pb_schema.json", "docker/pocketbase/pb_migrations/**", "docker/pocketbase/entrypoint.sh"]
     }
   ],
   "default": {

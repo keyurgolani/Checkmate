@@ -131,6 +131,10 @@ describe('collections', () => {
     ]);
   });
 
+  it('classes the collections added since', () => {
+    expect(COLLECTIONS.filter((row) => row.status === 'added').map((row) => [row.collection, row.class])).toEqual([['providerSecrets', 'operational']]);
+  });
+
   it('classes every collection in pb_schema.json', () => {
     for (const collection of schema.collections) expect(classOf(collection), collection).toBeDefined();
     expect(new Set(COLLECTIONS.map((row) => row.collection)).size).toBe(COLLECTIONS.length);
@@ -156,10 +160,10 @@ describe('relations', () => {
     expect(new Set(RELATIONS.map((row) => row.relation)).size).toBe(RELATIONS.length);
   });
 
-  it('covers the 15 baseline relations, instances.workspace and the planned ones', () => {
+  it('covers the 15 baseline relations, the new ones and the planned ones', () => {
     const baseline = RELATIONS.filter((row) => ['cascade', 'required', 'optional'].includes(row.baseline));
     expect(baseline).toHaveLength(15);
-    expect(RELATIONS.filter((row) => row.baseline === 'new').map((row) => row.relation)).toEqual(['instances.workspace']);
+    expect(RELATIONS.filter((row) => row.baseline === 'new').map((row) => row.relation)).toEqual(['instances.workspace', 'providerSecrets.user']);
     expect(RELATIONS.filter((row) => row.baseline === 'planned').map((row) => [row.relation, row.executor])).toEqual([
       ['templateRevisions.template', '04.1'],
       ['blueprints.currentRevision', '04.1'],
@@ -225,7 +229,7 @@ describe('relations', () => {
   });
 
   it('keeps the other eight baseline relations as cascade', () => {
-    const unchanged = RELATIONS.filter((row) => row.executor === null);
+    const unchanged = RELATIONS.filter((row) => row.baseline !== 'new' && row.executor === null);
     expect(unchanged).toHaveLength(8);
     for (const row of unchanged) expect([row.baseline, row.target], row.relation).toEqual(['cascade', 'cascade']);
   });

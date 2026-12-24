@@ -4,12 +4,13 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerAuth } from '@/lib/server-auth';
+import { getSavedLLMSettings } from '@/lib/api/llm-settings';
+import { getVerifiedServerAuth } from '@/lib/server-auth';
+import { errorMessage } from '@/lib/utils';
 import { LLMService, LLMErrorCodes } from '@/lib/services/llm';
-import type { LLMSettings, ResourceLink } from '@/lib/pocketbase-types';
+import type { ResourceLink } from '@/lib/pocketbase-types';
 
 interface EnhanceRequestBody {
-  settings: LLMSettings;
   template: {
     title: string;
     description: string | null;
@@ -25,9 +26,9 @@ interface EnhanceRequestBody {
 
 export async function POST(request: NextRequest) {
   try {
-    const { isAuthenticated } = await getServerAuth();
+    const { user } = await getVerifiedServerAuth();
 
-    if (!isAuthenticated) {
+    if (!user) {
       return NextResponse.json(
         { success: false, error: { code: 'AUTH_001', message: 'Authentication required' } },
         { status: 401 }
@@ -36,9 +37,9 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json() as EnhanceRequestBody;
     
-    if (!body.settings || !body.template) {
+    if (!body.template) {
       return NextResponse.json(
-        { success: false, error: { code: 'VALIDATION_001', message: 'Settings and template data are required' } },
+        { success: false, error: { code: 'VALIDATION_001', message: 'Template data is required' } },
         { status: 400 }
       );
     }
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest) {
     }
 
     const llmService = new LLMService();
-    const result = await llmService.enhanceTemplate(body.settings, body.template);
+    const result = await llmService.enhanceTemplate(await getSavedLLMSettings(user), body.template);
 
     if (!result.success) {
       return NextResponse.json(
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, enhancement: result.data });
   } catch (error) {
-    console.error('LLM Enhance Error:', error);
+    console.error('LLM Enhance Error:', errorMessage(error));
     return NextResponse.json(
       { success: false, error: { code: LLMErrorCodes.UNKNOWN_ERROR, message: 'An unexpected error occurred' } },
       { status: 500 }

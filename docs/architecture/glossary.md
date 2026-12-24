@@ -2,7 +2,7 @@
 
 <!-- Generated from src/lib/domain/ by `npx tsx scripts/transformation/render.ts`. Do not edit; src/lib/domain/vocabulary.test.ts fails when this file is stale. -->
 
-Domain contract `1.0.0`, from [#29](https://github.com/keyurgolani/Checkmate/issues/29) (CHECKMATE-01.1). The files in [`src/lib/domain/`](../../src/lib/domain/) are the source, and this page is their readable form. A leaf cites the contract version it builds on.
+Domain contract `1.1.0`, from [#29](https://github.com/keyurgolani/Checkmate/issues/29) (CHECKMATE-01.1). The files in [`src/lib/domain/`](../../src/lib/domain/) are the source, and this page is their readable form. A leaf cites the contract version it builds on.
 
 Each term has one label (what people see), one domain name (code, commands and APIs), one storage name and one owning leaf. A storage name is what PocketBase holds today, or what a leaf will add. Legacy storage names stay behind one adapter until a migration renames them.
 
@@ -346,11 +346,12 @@ A tombstone keeps the id, a name snapshot and `purged`, and fires no cascade, so
 | `instanceItems` | `history` |  |
 | `notifications` | `operational` | Dropped by [#63](https://github.com/keyurgolani/Checkmate/issues/63) (CHECKMATE-12.2). |
 | `activityLog` | `operational` | Dropped by [#63](https://github.com/keyurgolani/Checkmate/issues/63) (CHECKMATE-12.2). |
+| `providerSecrets` | `operational` | Encrypted provider keys, one per account and kind. |
 | `templateRevisions` | `proof` | Planned, added by [#38](https://github.com/keyurgolani/Checkmate/issues/38) (CHECKMATE-04.1). |
 | `runSources` | `proof` | Planned, added by [#48](https://github.com/keyurgolani/Checkmate/issues/48) (CHECKMATE-07.2). |
 | `completionRecords` | `proof` | Planned, added by [#58](https://github.com/keyurgolani/Checkmate/issues/58) (CHECKMATE-10.3). |
 
-Every baseline relation, `instances.workspace` and the planned relations. Eight baseline relations keep cascade.
+Every baseline relation, `instances.workspace`, `providerSecrets.user` and the planned relations. Eight baseline relations keep cascade.
 
 | Relation | References | Baseline | Target | Executor |
 |---|---|---|---|---|
@@ -378,6 +379,7 @@ Every baseline relation, `instances.workspace` and the planned relations. Eight 
 | `instanceItems.parent` | `instanceItems` | cascade | cascade, inside its run | unchanged |
 | `notifications.user` | `users` | cascade | cascade | unchanged |
 | `activityLog.user` | `users` | cascade | cascade | unchanged |
+| `providerSecrets.user` | `users` | new | cascade | unchanged |
 
 ## Decision records
 

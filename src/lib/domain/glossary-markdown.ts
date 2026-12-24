@@ -333,7 +333,7 @@ export function renderGlossary(): string {
       ]),
     ),
     '',
-    `Every baseline relation${newRelations.length === 0 ? '' : `, ${list(newRelations)}`} and the planned relations. ${count(keptCascades)} baseline relations keep cascade.`,
+    `${list(['Every baseline relation', ...newRelations, 'the planned relations'])}. ${count(keptCascades)} baseline relations keep cascade.`,
     '',
     ...table(
       ['Relation', 'References', 'Baseline', 'Target', 'Executor'],

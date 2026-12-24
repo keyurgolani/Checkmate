@@ -21,7 +21,7 @@
     "pocketbase:up": "docker compose -f docker-compose.dev.yml up -d pocketbase",
     "pocketbase:down": "docker compose -f docker-compose.dev.yml down",
     "pocketbase:logs": "docker compose -f docker-compose.dev.yml logs -f pocketbase",
-    "pocketbase:setup": "npx tsx scripts/setup-pocketbase.ts",
+    "pocketbase:setup": "npx tsx scripts/import-schema.ts",
     "pocketbase:migrate": "npx tsx scripts/migrate-pocketbase.ts",
     "pocketbase:export": "npx tsx scripts/export-pocketbase-schema.ts",
     "docker:dev": "docker compose -f docker-compose.dev.yml watch",

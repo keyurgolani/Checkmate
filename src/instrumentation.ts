@@ -2,7 +2,7 @@
  * Next.js Instrumentation
  * 
  * This file runs once when the Next.js server starts.
- * We use it to automatically initialize the PocketBase schema.
+ * We use it to check the configuration and apply the PocketBase schema.
  * 
  * @see https://nextjs.org/docs/app/building-your-application/optimizing/instrumentation
  */
@@ -12,6 +12,9 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     console.log('[Instrumentation] 🚀 Next.js server starting...');
     
+    const { checkSecrets } = await import('./lib/startup-check');
+    checkSecrets();
+
     // Dynamic import to avoid bundling issues
     const { ensureSchemaInitialized } = await import('./lib/services/schema-init');
     
@@ -34,7 +37,7 @@ export async function register() {
           await new Promise(resolve => setTimeout(resolve, retryDelay));
         }
       } catch (error) {
-        console.error(`[Instrumentation] ❌ Attempt ${attempt} failed:`, error);
+        console.error(`[Instrumentation] ❌ Attempt ${attempt} failed:`, error instanceof Error ? error.message : 'unknown error');
         
         if (attempt < maxRetries) {
           console.log(`[Instrumentation] ⏳ Retrying in ${retryDelay / 1000}s...`);
@@ -44,6 +47,6 @@ export async function register() {
     }
     
     console.error('[Instrumentation] ❌ Schema initialization failed after all retries');
-    console.error('[Instrumentation] ℹ️  The app will continue, but you may need to call /api/setup manually');
+    console.error('[Instrumentation] ℹ️  Collections and access rules may be out of date. Check PocketBase and the PB_ADMIN_* values, then restart.');
   }
 }

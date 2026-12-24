@@ -12,9 +12,8 @@ if [ -f .env.local ]; then
     export $(grep -v '^#' .env.local | xargs)
 fi
 
-# Default values
-PB_ADMIN_EMAIL="${PB_ADMIN_EMAIL:-admin@checkmate.local}"
-PB_ADMIN_PASSWORD="${PB_ADMIN_PASSWORD:-checkmate_admin_2026}"
+: "${PB_ADMIN_EMAIL:?Set PB_ADMIN_EMAIL in .env.local}"
+: "${PB_ADMIN_PASSWORD:?Set PB_ADMIN_PASSWORD in .env.local}"
 POCKETBASE_URL="${POCKETBASE_URL:-http://127.0.0.1:8090}"
 
 echo ""

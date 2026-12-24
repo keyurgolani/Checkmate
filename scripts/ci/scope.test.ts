@@ -23,7 +23,14 @@ describe('scope', () => {
   });
 
   it('runs images for Docker files', () => {
-    expect(running(['Dockerfile', 'docker/pocketbase/entrypoint.sh'])).toEqual(['images']);
+    expect(running(['Dockerfile', '.dockerignore'])).toEqual(['images']);
+  });
+
+  it.each([
+    'docker/pocketbase/entrypoint.sh',
+    'docker/pocketbase/pb_migrations/1790000000_example.js',
+  ])('runs unit, backend and images for %s, which the tests run', file => {
+    expect(running([file])).toEqual(['unit', 'backend', 'images']);
   });
 
   it('runs lint, unit, backend and build for code', () => {

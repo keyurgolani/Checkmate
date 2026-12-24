@@ -20,6 +20,5 @@ export const CODELESS_ERROR_BODIES: Readonly<Record<string, number>> = {
   'src/app/api/auth/demo-reset/route.ts': 2,
   'src/app/api/auth/signout/route.ts': 1,
   'src/app/api/dashboard/summary/route.ts': 7,
-  'src/app/api/setup/route.ts': 3,
   'src/app/api/templates/request-access/route.ts': 7,
 };

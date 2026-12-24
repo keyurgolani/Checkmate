@@ -1,4 +1,4 @@
-import crypto from 'crypto';
+import { open, seal } from '@/lib/sealed-box';
 import { LLMService, type LLMError } from './llm';
 import { WebResearchService, WEB_RESEARCH_PROVIDER_CONFIG } from './web-research';
 import { isLLMSelfHosted, isWebResearchSelfHosted } from '@/lib/relay-utils';
@@ -32,35 +32,37 @@ export type RelayResult =
 
 export class RelayOrchestrator {
   private secret: string;
+  private context: string;
   private llmService: LLMService;
   private webResearchService: WebResearchService;
 
-  constructor(secret: string) {
+  /** Tokens can only be read back with the same secret and for the same user. */
+  constructor(secret: string, userId: string) {
     this.secret = secret;
+    this.context = JSON.stringify(['relay', userId]);
     this.llmService = new LLMService();
     this.webResearchService = new WebResearchService();
   }
 
   // ==========================================================================
-  // Token signing / verification
+  // Token sealing
+  //
+  // The token passes through the browser and can hold a provider key, so it is
+  // encrypted, not only signed.
   // ==========================================================================
 
   signToken(state: WorkflowState): string {
-    const payload = Buffer.from(JSON.stringify(state)).toString('base64url');
-    const signature = crypto.createHmac('sha256', this.secret).update(payload).digest('base64url');
-    return `${payload}.${signature}`;
+    return seal(JSON.stringify(state), this.secret, this.context);
   }
 
   verifyToken(token: string): WorkflowState {
-    const parts = token.split('.');
-    if (parts.length !== 2) throw new Error('Invalid token format');
-    const payload = parts[0]!;
-    const signature = parts[1]!;
-    const expected = crypto.createHmac('sha256', this.secret).update(payload).digest('base64url');
-    if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
-      throw new Error('Invalid token signature');
+    let state: WorkflowState;
+    try {
+      state = JSON.parse(open(token, this.secret, this.context)) as WorkflowState;
+    } catch (error) {
+      const badFormat = error instanceof Error && error.message.endsWith('format');
+      throw new Error(badFormat ? 'Invalid token format' : 'Invalid token');
     }
-    const state = JSON.parse(Buffer.from(payload, 'base64url').toString()) as WorkflowState;
     if (Date.now() > state.expiresAt) throw new Error('Token expired');
     return state;
   }
@@ -478,6 +480,6 @@ export class RelayOrchestrator {
 // Factory
 // ============================================================================
 
-export function createRelayOrchestrator(secret: string): RelayOrchestrator {
-  return new RelayOrchestrator(secret);
+export function createRelayOrchestrator(secret: string, userId: string): RelayOrchestrator {
+  return new RelayOrchestrator(secret, userId);
 }

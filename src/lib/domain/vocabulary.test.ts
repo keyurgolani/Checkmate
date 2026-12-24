@@ -219,8 +219,8 @@ describe('glossary.md', () => {
   });
 
   it('states the contract version', () => {
-    expect(DOMAIN_CONTRACT_VERSION).toBe('1.0.0');
-    expect(glossary).toContain('Domain contract `1.0.0`');
+    expect(DOMAIN_CONTRACT_VERSION).toBe('1.1.0');
+    expect(glossary).toContain('Domain contract `1.1.0`');
   });
 
   it.each(TERMS.map((term) => [term.name, term] as const))('has a row for %s with its label, domain name, storage and owner', (_name, term) => {

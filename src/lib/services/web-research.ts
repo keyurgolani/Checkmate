@@ -12,6 +12,7 @@
  * - SearXNG: Self-hosted meta-search engine (local/privacy-focused)
  */
 
+import { errorMessage } from '@/lib/utils';
 import { WebResearchProvider, type WebResearchSettings } from '../pocketbase-types';
 import type { RequestSpec } from '../relay-utils';
 import { type Result, ok, err } from '../result';
@@ -128,7 +129,7 @@ export class WebResearchService {
       }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'Search failed';
-      console.error('Web Research Error:', caught);
+      console.error('Web Research Error:', errorMessage(caught));
 
       if (message.toLowerCase().includes('rate limit') || message.includes('429')) {
         return err({

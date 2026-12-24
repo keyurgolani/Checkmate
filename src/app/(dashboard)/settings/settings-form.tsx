@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
 import { formatDate, cn } from "@/lib/utils";
 import { updateDisplayName, updateLLMSettings } from "./actions";
+import { ApiKeyField } from "./api-key-field";
 import { useUnifiedThemeStore, themePresets, colorThemes } from "@/lib/themes";
 import { 
   Select,
@@ -21,7 +22,7 @@ import { LLMProvider, WebResearchProvider, type LLMSettings, type LLMModel, type
 import { PROVIDER_CONFIG } from "@/lib/services/llm";
 import { llmClient } from "@/lib/services/llm-client";
 import { WEB_RESEARCH_PROVIDER_CONFIG } from "@/lib/services/web-research";
-import { Mail, Calendar, Palette, AlertTriangle, Check, Sparkles, Shield, Bot, Key, Server, Loader2, RefreshCw, Globe, Search } from "lucide-react";
+import { Mail, Calendar, Palette, AlertTriangle, Check, Sparkles, Shield, Bot, Server, Loader2, RefreshCw, Globe, Search } from "lucide-react";
 
 interface SettingsFormProps {
   user: {
@@ -73,6 +74,9 @@ function SettingsCard({
   );
 }
 
+const sameUrl = (a: string | null | undefined, b: string | null | undefined) =>
+  (a ?? '').trim().replace(/\/+$/, '') === (b ?? '').trim().replace(/\/+$/, '');
+
 export function SettingsForm({ user }: SettingsFormProps) {
   const themeStore = useUnifiedThemeStore();
   const [mounted, setMounted] = React.useState(false);
@@ -84,9 +88,8 @@ export function SettingsForm({ user }: SettingsFormProps) {
   const [llmProvider, setLlmProvider] = React.useState<LLMProvider | ''>(
     user.preferences?.llmSettings?.provider || ''
   );
-  const [llmApiKey, setLlmApiKey] = React.useState(
-    user.preferences?.llmSettings?.apiKey || ''
-  );
+  const [llmApiKey, setLlmApiKey] = React.useState('');
+  const [removeLlmKey, setRemoveLlmKey] = React.useState(false);
   const [llmBaseUrl, setLlmBaseUrl] = React.useState(
     user.preferences?.llmSettings?.baseUrl || ''
   );
@@ -108,15 +111,24 @@ export function SettingsForm({ user }: SettingsFormProps) {
   const [webResearchProvider, setWebResearchProvider] = React.useState<WebResearchProvider | ''>(
     user.preferences?.llmSettings?.webResearch?.provider || ''
   );
-  const [webResearchApiKey, setWebResearchApiKey] = React.useState(
-    user.preferences?.llmSettings?.webResearch?.apiKey || ''
-  );
+  const [webResearchApiKey, setWebResearchApiKey] = React.useState('');
+  const [removeWebResearchKey, setRemoveWebResearchKey] = React.useState(false);
   const [webResearchBaseUrl, setWebResearchBaseUrl] = React.useState(
     user.preferences?.llmSettings?.webResearch?.baseUrl || ''
   );
   const [webResearchSelfHosted, setWebResearchSelfHosted] = React.useState(
     user.preferences?.llmSettings?.webResearch?.selfHosted ?? true
   );
+
+  // A saved key belongs to the provider and address it was saved for
+  const savedLLM = user.preferences?.llmSettings;
+  const llmKeySaved = Boolean(savedLLM?.hasApiKey)
+    && savedLLM?.provider === llmProvider
+    && sameUrl(savedLLM?.baseUrl, llmBaseUrl);
+  const savedWebResearch = savedLLM?.webResearch;
+  const webResearchKeySaved = Boolean(savedWebResearch?.hasApiKey)
+    && savedWebResearch?.provider === webResearchProvider
+    && sameUrl(savedWebResearch?.baseUrl, webResearchBaseUrl);
 
   // Get the current web research provider config
   const webResearchProviderConfig = webResearchProvider 
@@ -134,7 +146,7 @@ export function SettingsForm({ user }: SettingsFormProps) {
     if (!llmProvider) return;
     
     const config = PROVIDER_CONFIG[llmProvider as LLMProvider];
-    if (config.requiresApiKey && !llmApiKey) return;
+    if (config.requiresApiKey && !llmApiKey && !llmKeySaved) return;
 
     setIsLoadingModels(true);
     setLlmMessage(null);
@@ -142,7 +154,8 @@ export function SettingsForm({ user }: SettingsFormProps) {
     try {
       const data = await llmClient.fetchModels({
         provider: llmProvider as any,
-        apiKey: llmApiKey,
+        apiKey: llmApiKey || null,
+        hasApiKey: llmKeySaved,
         baseUrl: llmBaseUrl,
         selectedModel: null,
         selfHosted: llmSelfHosted,
@@ -161,7 +174,7 @@ export function SettingsForm({ user }: SettingsFormProps) {
     } finally {
       setIsLoadingModels(false);
     }
-  }, [llmProvider, llmApiKey, llmBaseUrl, llmSelectedModel, llmSelfHosted]);
+  }, [llmProvider, llmApiKey, llmBaseUrl, llmSelectedModel, llmSelfHosted, llmKeySaved]);
 
   const handleSaveLLMSettings = async () => {
     setIsSavingLLM(true);
@@ -173,6 +186,7 @@ export function SettingsForm({ user }: SettingsFormProps) {
           enabled: webResearchEnabled,
           provider: webResearchProvider as WebResearchProvider || null,
           apiKey: webResearchApiKey || null,
+          removeApiKey: removeWebResearchKey && !webResearchApiKey,
           baseUrl: webResearchBaseUrl || null,
           selfHosted: webResearchProvider === 'searxng' ? webResearchSelfHosted : false,
         }
@@ -182,6 +196,7 @@ export function SettingsForm({ user }: SettingsFormProps) {
       llmSettings: {
         provider: llmProvider as LLMProvider || null,
         apiKey: llmApiKey || null,
+        removeApiKey: removeLlmKey && !llmApiKey,
         baseUrl: llmBaseUrl || null,
         selectedModel: llmSelectedModel || null,
         selfHosted: (llmProvider === 'ollama' || llmProvider === 'openai-compatible') ? llmSelfHosted : false,
@@ -190,6 +205,10 @@ export function SettingsForm({ user }: SettingsFormProps) {
     });
 
     if (result.success) {
+      setLlmApiKey('');
+      setWebResearchApiKey('');
+      setRemoveLlmKey(false);
+      setRemoveWebResearchKey(false);
       setLlmMessage({ type: "success", text: "AI settings saved successfully" });
     } else {
       setLlmMessage({ type: "error", text: result.error ?? "Failed to save settings" });
@@ -202,11 +221,11 @@ export function SettingsForm({ user }: SettingsFormProps) {
   React.useEffect(() => {
     if (llmProvider) {
       const config = PROVIDER_CONFIG[llmProvider as LLMProvider];
-      if (!config.requiresApiKey || llmApiKey) {
+      if (!config.requiresApiKey || llmApiKey || llmKeySaved) {
         fetchModels();
       }
     }
-  }, [llmProvider, llmApiKey, fetchModels]);
+  }, [llmProvider, llmApiKey, llmKeySaved, fetchModels]);
 
   const initials = user.displayName
     ? user.displayName
@@ -392,6 +411,8 @@ export function SettingsForm({ user }: SettingsFormProps) {
               const newProvider = v as LLMProvider;
               setLlmProvider(newProvider);
               setLlmModels([]);
+              setLlmApiKey('');
+              setRemoveLlmKey(false);
               setLlmSelectedModel('');
               if (newProvider === 'ollama') {
                 setLLMSelfHosted(true);
@@ -439,20 +460,16 @@ export function SettingsForm({ user }: SettingsFormProps) {
 
           {/* API Key */}
           {llmProvider && llmProvider !== LLMProvider.OLLAMA && (
-            <div className="space-y-2">
-              <Label htmlFor="llm-api-key" className="flex items-center gap-1.5">
-                <Key className="h-3.5 w-3.5" />
-                API Key
-              </Label>
-              <Input
-                id="llm-api-key"
-                type="password"
-                value={llmApiKey}
-                onChange={(e) => setLlmApiKey(e.target.value)}
-                placeholder="Enter your API key"
-                className="rounded-lg"
-              />
-            </div>
+            <ApiKeyField
+              id="llm-api-key"
+              label="API Key"
+              value={llmApiKey}
+              onChange={setLlmApiKey}
+              saved={llmKeySaved}
+              lastFour={savedLLM?.apiKeyLastFour}
+              removing={removeLlmKey}
+              onRemovingChange={setRemoveLlmKey}
+            />
           )}
 
           {/* Self-hosted Toggle */}
@@ -461,7 +478,7 @@ export function SettingsForm({ user }: SettingsFormProps) {
               <div className="space-y-0.5">
                 <Label className="text-sm font-medium">Local network</Label>
                 <p className="text-xs text-muted-foreground">
-                  Enable if this service runs on your local network. Requests route through your browser.
+                  Enable if this service runs on your local network. Requests route through your browser, or through the CheckMate server if the service needs an API key.
                 </p>
               </div>
               <Switch
@@ -542,6 +559,7 @@ export function SettingsForm({ user }: SettingsFormProps) {
                         setWebResearchProvider(v as WebResearchProvider);
                         // Clear API key and base URL when switching providers
                         setWebResearchApiKey('');
+                        setRemoveWebResearchKey(false);
                         setWebResearchBaseUrl('');
                       }}
                     >
@@ -606,17 +624,15 @@ export function SettingsForm({ user }: SettingsFormProps) {
                   {/* Web Research API Key */}
                   {webResearchProviderConfig?.requiresApiKey && (
                     <div className="space-y-2">
-                      <Label htmlFor="web-research-api-key" className="flex items-center gap-1.5">
-                        <Key className="h-3.5 w-3.5" />
-                        {webResearchProviderConfig.name} API Key
-                      </Label>
-                      <Input
+                      <ApiKeyField
                         id="web-research-api-key"
-                        type="password"
+                        label={`${webResearchProviderConfig.name} API Key`}
                         value={webResearchApiKey}
-                        onChange={(e) => setWebResearchApiKey(e.target.value)}
-                        placeholder="Enter your API key"
-                        className="rounded-lg"
+                        onChange={setWebResearchApiKey}
+                        saved={webResearchKeySaved}
+                        lastFour={savedWebResearch?.apiKeyLastFour}
+                        removing={removeWebResearchKey}
+                        onRemovingChange={setRemoveWebResearchKey}
                       />
                       <p className="text-xs text-muted-foreground">
                         Get your API key from{' '}
@@ -662,7 +678,7 @@ export function SettingsForm({ user }: SettingsFormProps) {
           )}
 
           {/* CORS Info Banner */}
-          {(((llmProvider === LLMProvider.OLLAMA || llmProvider === LLMProvider.OPENAI_COMPATIBLE) && llmSelfHosted) || (webResearchProvider === 'searxng' && webResearchSelfHosted)) && (
+          {(((llmProvider === LLMProvider.OLLAMA || (llmProvider === LLMProvider.OPENAI_COMPATIBLE && !llmApiKey && !llmKeySaved)) && llmSelfHosted) || (webResearchProvider === 'searxng' && webResearchSelfHosted)) && (
             <div className="rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 p-3">
               <p className="text-sm font-medium text-blue-800 dark:text-blue-200">Local network provider detected</p>
               <p className="mt-1 text-xs text-blue-700 dark:text-blue-300">

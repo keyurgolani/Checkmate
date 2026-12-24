@@ -139,10 +139,6 @@ describe('stub removal inventory (test plan item 2)', () => {
   const thisFile = fileURLToPath(import.meta.url);
   const repoRoot = path.resolve(path.dirname(thisFile), '../../../../../..');
 
-  // #81 gate 1 retires these setup scripts. Until then they still declare the
-  // column, which stays in pb_schema.json until #48's migration drops it.
-  const schemaDefinitions = new Set(['scripts/create-collections.ts', 'scripts/setup-pocketbase.ts']);
-
   const removed: Array<[string, RegExp]> = [
     ['isSynced read or write', /\bisSynced\b/],
     ['sync service method', /\bsyncWithTemplate\b/],
@@ -161,7 +157,7 @@ describe('stub removal inventory (test plan item 2)', () => {
         if (!/\.tsx?$/.test(file)) continue;
         const relative = path.posix.join(dir, file.split(path.sep).join('/'));
         const absolute = path.join(repoRoot, relative);
-        if (absolute === thisFile || schemaDefinitions.has(relative)) continue;
+        if (absolute === thisFile) continue;
 
         const source = readFileSync(absolute, 'utf8');
         for (const [label, pattern] of removed) {

@@ -1,7 +1,7 @@
 /**
  * CHECKMATE-01.1 · adapter (#29): `Collections` derives from the adapter and
  * keeps its values, every name the adapter maps holds in all three install
- * variants, read from pb_schema.json and the two setup scripts, and the other
+ * variants, read from pb_schema.json and the snapshots of the two retired setup scripts, and the other
  * contract files name the same stored collections. records.test.ts covers the
  * round trip.
  */
@@ -12,6 +12,7 @@ import { AGGREGATES } from './lifecycles';
 import { COLLECTIONS, RELATIONS } from './retention';
 import {
   ACTIVITY_RESOURCE_TYPES,
+  COLLECTION_PRESENT_IN,
   Collections,
   INSTALL_VARIANTS,
   LEGACY_COLLECTION_KEYS,
@@ -79,8 +80,11 @@ describe('install variants', () => {
     expect(INSTALL_VARIANTS).toEqual(['pb_schema', 'setup-pocketbase', 'create-collections']);
   });
 
-  it.each(VARIANTS)('%s has exactly the collections the adapter maps', (_variant, schema) => {
-    expect([...schema.keys()].sort()).toEqual(Object.values(STORAGE_COLLECTIONS).sort());
+  it.each(VARIANTS)('%s has exactly the collections the adapter maps', (variant, schema) => {
+    const expected = (Object.keys(STORAGE_COLLECTIONS) as CollectionKey[])
+      .filter((key) => COLLECTION_PRESENT_IN[key]?.includes(variant) ?? true)
+      .map((key) => STORAGE_COLLECTIONS[key]);
+    expect([...schema.keys()].sort()).toEqual(expected.sort());
   });
 
   it.each(VARIANTS)('%s has each renamed field as a relation on its collection', (_variant, schema) => {
@@ -124,9 +128,9 @@ describe('the other contract files', () => {
     for (const [term, collection] of Object.entries(expected)) expect(findTerm(term)?.storage.name, term).toBe(STORAGE_COLLECTIONS[collection]);
   });
 
-  it('cite only stored collections in baseline storage, retention and aggregates', () => {
+  it('cite only stored collections in stored terms, retention and aggregates', () => {
     const vocabulary = TERMS.filter((term) => term.storage.status === 'baseline').map((term) => (term.storage.name ?? '').split('.')[0] ?? '');
-    const retention = COLLECTIONS.filter((row) => row.status === 'baseline').map((row) => row.collection);
+    const retention = COLLECTIONS.filter((row) => row.status !== 'planned').map((row) => row.collection);
     const relations = RELATIONS.filter((row) => row.baseline !== 'planned' && row.baseline !== 'new').flatMap((row) => [row.relation.split('.')[0] ?? '', row.references]);
 
     const draft = AGGREGATES.find((aggregate) => aggregate.name === 'Template Draft');
@@ -207,6 +211,7 @@ describe('names', () => {
     );
 
     expect(only).toEqual([
+      'providerSecrets pb_schema',
       'items.itemType.phase pb_schema',
       'instanceItems.itemType.task pb_schema',
       'instanceItems.itemType.reference pb_schema',

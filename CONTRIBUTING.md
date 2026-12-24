@@ -47,7 +47,7 @@ For Playwright or other local tools, `npm run fixture -- start` starts a fixture
 
 A test that fails on a known product defect is marked `it.fails`, with a one-line comment naming the issue that fixes it, such as `// fails until #28 slice D`. CI fails on any skipped or todo test.
 
-A change to an access rule updates its pin in `src/test/access-rule-pins.json` in the same PR. The failing test prints the served digest.
+A change to an access rule updates its pin in `src/test/access-rule-pins.json` in the same PR. The failing test prints the served digest. `src/test/access-rules.backend.test.ts` checks what each role may do, and a rule change also needs a migration in `docker/pocketbase/pb_migrations/` for existing databases.
 
 The `blueprints`, `items`, `instances` and `instanceItems` collections, the `blueprint`, `instance` and `sourceItem` fields, and the stored values built on them are legacy storage names. New code names legacy storage values only through `src/lib/domain/storage.ts`: collections through `Collections`, rows through `src/lib/domain/records.ts`. A ratchet test counts legacy names, deprecated aliases and the deprecated `Collections` keys per file against `src/lib/domain/legacy-name-baseline.ts`. When you remove one, lower that file's entry. CI fails a change that raises an entry or adds one, and a file you move keeps its count under its new path. `npx tsc --noEmit -p src/lib/domain/tsconfig.json` runs the record type test.
 
@@ -69,7 +69,7 @@ Every pull request to `main` or `next` runs `.github/workflows/ci.yml`, and its 
 - Docs only (`*.md`, `docs/`): only the always-on `scope` and `checks` jobs run.
 - Contract docs (`.md` files under `docs/architecture/` and `docs/transformation/`): unit, because unit tests check them against the data they describe.
 - Docker files: the two image builds.
-- The schema (`docker/pocketbase/pb_schema.json`): unit, backend and the image builds. The retention test reads it.
+- The schema, migrations and entrypoint under `docker/pocketbase/`: unit, backend and the image builds. Tests read or run them.
 - Code: lint, unit, backend and build.
 - Toolchain (package files, `.nvmrc`, configs, `.github/`, `scripts/ci/`): every job. Pushes run every job too.
 
