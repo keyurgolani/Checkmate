@@ -1,61 +1,43 @@
 #!/bin/sh
-set -e
+set -eu
 
-# PocketBase Entrypoint Script
-# Automatically creates superuser on first run
-# Demo user is seeded by the Next.js app after schema initialization
+# PocketBase entrypoint
+#
+# The first start creates the superuser from PB_ADMIN_EMAIL and
+# PB_ADMIN_PASSWORD. There is no default: without them the container stops.
+# The demo user is created by the Next.js app once the schema is in place.
 
-PB_DATA_DIR="/pb/pb_data"
-SETUP_MARKER="$PB_DATA_DIR/.setup_complete"
+PB_ROOT="${PB_ROOT:-/pb}"
+SETUP_MARKER="$PB_ROOT/pb_data/.setup_complete"
 
-# Default admin credentials (should be overridden via environment variables)
-PB_ADMIN_EMAIL="${PB_ADMIN_EMAIL:-admin@checkmate.local}"
-PB_ADMIN_PASSWORD="${PB_ADMIN_PASSWORD:-checkmate_admin_2026}"
+fail() {
+    echo "ERROR: $1" >&2
+    echo "Set it in the .env file next to docker-compose.yml and start again." >&2
+    echo "A strong value can be generated with: openssl rand -base64 32" >&2
+    exit 1
+}
 
-echo "🚀 Starting PocketBase..."
+# SHA-256 of the password that earlier versions shipped as a default
+RETIRED_DEFAULT="dbea884e6adcb2de51dc48d327630336fdc386561a3787199ce7754efc5aef47"
+is_retired_default() {
+    [ "$(printf %s "${PB_ADMIN_PASSWORD:-}" | sha256sum | cut -d' ' -f1)" = "$RETIRED_DEFAULT" ]
+}
 
-# Check if this is a fresh installation
 if [ ! -f "$SETUP_MARKER" ]; then
-    echo "📦 Fresh installation detected..."
-    
-    # Start PocketBase briefly to create superuser
-    /pb/pocketbase serve --http=0.0.0.0:8090 &
-    PB_PID=$!
-    
-    # Wait for PocketBase to be ready
-    echo "⏳ Waiting for PocketBase to start..."
-    MAX_RETRIES=30
-    RETRY_COUNT=0
-    while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
-        if wget -q --spider http://localhost:8090/api/health 2>/dev/null; then
-            echo "✅ PocketBase is ready"
-            break
-        fi
-        RETRY_COUNT=$((RETRY_COUNT + 1))
-        sleep 1
-    done
-    
-    if [ $RETRY_COUNT -eq $MAX_RETRIES ]; then
-        echo "❌ PocketBase failed to start"
-        exit 1
-    fi
-    
-    # Create superuser
-    echo "👤 Creating superuser..."
-    /pb/pocketbase superuser upsert "$PB_ADMIN_EMAIL" "$PB_ADMIN_PASSWORD" 2>/dev/null || true
-    echo "✅ Superuser created"
-    
-    # Create marker file
+    [ -n "${PB_ADMIN_EMAIL:-}" ] || fail "PB_ADMIN_EMAIL is not set."
+    [ -n "${PB_ADMIN_PASSWORD:-}" ] || fail "PB_ADMIN_PASSWORD is not set."
+    [ "${#PB_ADMIN_PASSWORD}" -ge 12 ] || fail "PB_ADMIN_PASSWORD must have at least 12 characters."
+    if is_retired_default; then fail "PB_ADMIN_PASSWORD is a published default."; fi
+
+    echo "New database: creating the superuser..."
+    "$PB_ROOT/pocketbase" superuser upsert "$PB_ADMIN_EMAIL" "$PB_ADMIN_PASSWORD" >/dev/null
     touch "$SETUP_MARKER"
-    echo "✅ Initial setup complete"
-    
-    # Stop the background process
-    kill $PB_PID 2>/dev/null || true
-    wait $PB_PID 2>/dev/null || true
-else
-    echo "✅ Database already initialized"
+elif is_retired_default; then
+    echo "WARNING: PB_ADMIN_PASSWORD is a published default. Change the superuser password now:" >&2
+    echo "see 'Changing the admin password' in docs/DEPLOYMENT.md" >&2
 fi
 
-# Start PocketBase in the foreground
-echo "🚀 Starting PocketBase server..."
-exec /pb/pocketbase serve --http=0.0.0.0:8090
+# --automigrate=0: rules are managed by pb_migrations and pb_schema.json, so
+# changes made over the API must not write migration files into the container.
+echo "Starting PocketBase..."
+exec "$PB_ROOT/pocketbase" serve --http=0.0.0.0:8090 --automigrate=0

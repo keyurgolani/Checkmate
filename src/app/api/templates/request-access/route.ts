@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerAuth } from "@/lib/server-auth";
+import { getVerifiedServerAuth } from "@/lib/server-auth";
 import { TemplateService } from "@/lib/services/template";
 import { NotificationService } from "@/lib/services/notification";
-import { createAdminClient } from "@/lib/pocketbase";
+import { createSuperuserClient } from "@/lib/pocketbase";
 
 export async function POST(request: NextRequest) {
   try {
-    const { isAuthenticated, user } = await getServerAuth();
+    const { isAuthenticated, user } = await getVerifiedServerAuth();
 
     if (!isAuthenticated || !user) {
       return NextResponse.json(
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
 
     // Use admin client to fetch template details including owner
     // We need admin access because the user doesn't have access to this private template yet
-    const adminPb = await createAdminClient();
+    const adminPb = await createSuperuserClient();
     const templateService = new TemplateService(adminPb);
     const notificationService = new NotificationService(adminPb);
 

@@ -12,7 +12,7 @@
  * Requirements: 1.6
  */
 
-import PocketBase from 'pocketbase';
+import PocketBase, { type RecordModel } from 'pocketbase';
 import { createPocketBaseClient } from './pocketbase';
 import { 
   getAuthCookie, 
@@ -22,6 +22,7 @@ import {
   shouldRefreshToken,
 } from './auth-cookies';
 import type { User } from './pocketbase-types';
+import { hidePreferenceKeys } from './stored-keys';
 
 // ============================================================================
 // Types
@@ -116,6 +117,52 @@ export async function getServerAuth(): Promise<ServerAuthResult> {
     token: authData.token,
     pb,
   };
+}
+
+/** Cookie contents for a user record that PocketBase returned. */
+export function toAuthCookieData(token: string, record: RecordModel): AuthCookieData {
+  return {
+    token,
+    model: {
+      id: record.id,
+      collectionId: record.collectionId,
+      collectionName: 'users',
+      email: record.email,
+      displayName: record.displayName ?? null,
+      verified: record.verified ?? false,
+      emailVisibility: record.emailVisibility ?? false,
+      avatarUrl: record.avatarUrl ?? null,
+      preferences: record.preferences ?? null,
+      created: record.created,
+      updated: record.updated,
+    },
+  };
+}
+
+/**
+ * Like getServerAuth, but PocketBase confirms the token and the user comes from
+ * its answer. getServerAuth only reads the cookie, which the caller controls:
+ * that is enough when PocketBase's rules decide about the data afterwards, but
+ * not before using a superuser client or a saved secret for the caller.
+ */
+export async function getVerifiedServerAuth(): Promise<ServerAuthResult> {
+  const auth = await getServerAuth();
+  if (!auth.isAuthenticated) return auth;
+
+  try {
+    const { token, record } = await auth.pb.collection('users').authRefresh();
+    const user = {
+      ...record,
+      collectionName: 'users',
+      displayName: record.displayName || null,
+      avatarUrl: record.avatarUrl || null,
+      preferences: hidePreferenceKeys(record.preferences ?? null),
+    } as unknown as User;
+    return { isAuthenticated: true, user, token, pb: auth.pb };
+  } catch {
+    auth.pb.authStore.clear();
+    return { isAuthenticated: false, user: null, token: null, pb: auth.pb };
+  }
 }
 
 /**

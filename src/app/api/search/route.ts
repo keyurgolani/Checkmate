@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { SearchService, SearchErrorCodes } from '@/lib/services/search';
 import { ItemService } from '@/lib/services/item';
 import { createAdminClient } from '@/lib/pocketbase';
+import { getPublicProfiles, type PublicProfile } from '@/lib/services/public-profiles';
 import type { SearchFilters } from '@/lib/services/search';
 
 // ============================================================================
@@ -90,18 +91,12 @@ function formatBlueprint(
     ratingCount: number;
     created: string;
     updated: string;
-    expand?: {
-      owner?: {
-        displayName: string | null;
-        email: string;
-      };
-    };
   },
-  stepCount: number
+  stepCount: number,
+  owner: PublicProfile | undefined
 ) {
-  // Get owner name from expanded relation, fallback to email prefix
-  const ownerData = blueprint.expand?.owner;
-  const ownerName = ownerData?.displayName || ownerData?.email?.split('@')[0] || null;
+  // Fall back to the email prefix if the owner made the address visible
+  const ownerName = owner?.displayName || owner?.email.split('@')[0] || null;
 
   return {
     id: blueprint.id,
@@ -239,8 +234,9 @@ export async function GET(request: NextRequest): Promise<NextResponse<SearchResp
     );
 
     // Format templates with step counts
+    const owners = await getPublicProfiles(adminPb, result.data.items.map((blueprint) => blueprint.owner)).catch(() => null);
     const formattedTemplates = result.data.items.map((blueprint, index) =>
-      formatBlueprint(blueprint as any, stepCounts[index] ?? 0)
+      formatBlueprint(blueprint as any, stepCounts[index] ?? 0, owners?.get(blueprint.owner))
     );
 
     return NextResponse.json({

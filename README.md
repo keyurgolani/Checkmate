@@ -42,7 +42,7 @@ A modern, enterprise-grade checklist application for creating, sharing, and trac
 
 Try CheckMate without signing up: **[checkmate.keyurgolani.name](https://checkmate.keyurgolani.name)**
 
-Log in with the demo account (`demo@checkmate.local` / `demo_checkmate_2026`). All data is reset when the demo user logs out.
+Open **[the demo account](https://checkmate.keyurgolani.name/demo)** directly. All demo data is reset when the demo user logs out.
 
 ## Quick Start
 
@@ -60,21 +60,24 @@ The easiest way to get started is with Docker Compose. Everything is automatic:
 git clone https://github.com/keyurgolani/Checkmate.git
 cd checkmate
 
+# Create your configuration, then fill in PB_ADMIN_EMAIL and PB_ADMIN_PASSWORD
+cp .env.local.example .env.local
+
 # Start all services (Next.js + PocketBase)
 docker compose -f docker-compose.dev.yml up -d
 ```
 
 That's it! The app will:
 
-1. Start PocketBase with auto-created admin user
-2. Auto-import the database schema on first request
+1. Start PocketBase and create the admin user you configured
+2. Import the database schema and access rules
 3. Start the Next.js development server
 
 Open [http://localhost:3002](http://localhost:3002) to see the app.
 
 PocketBase admin dashboard is available at [http://localhost:8090/\_/](http://localhost:8090/_/)
 
-- Default admin: `admin@checkmate.local` / `checkmate_admin_2026`
+Sign in with the `PB_ADMIN_EMAIL` and `PB_ADMIN_PASSWORD` you set. There is no default password: the first start fails until both are set.
 
 ### Fresh Start
 
@@ -119,7 +122,7 @@ CheckMate supports multiple deployment options:
 ```bash
 # Configure environment
 cp .env.example .env
-# Edit .env with your settings
+# Edit .env: set PB_ADMIN_EMAIL, PB_ADMIN_PASSWORD, PROVIDER_KEY_SECRET and RELAY_TOKEN_SECRET
 
 # Start production stack
 docker compose up -d

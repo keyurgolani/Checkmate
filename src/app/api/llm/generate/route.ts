@@ -4,20 +4,19 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerAuth } from '@/lib/server-auth';
+import { getSavedLLMSettings } from '@/lib/api/llm-settings';
+import { getVerifiedServerAuth } from '@/lib/server-auth';
 import { LLMService, LLMErrorCodes } from '@/lib/services/llm';
-import type { LLMSettings } from '@/lib/pocketbase-types';
 
 interface GenerateRequestBody {
-  settings: LLMSettings;
   query: string;
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const { isAuthenticated } = await getServerAuth();
+    const { user } = await getVerifiedServerAuth();
 
-    if (!isAuthenticated) {
+    if (!user) {
       return NextResponse.json(
         { success: false, error: { code: 'AUTH_001', message: 'Authentication required' } },
         { status: 401 }
@@ -34,7 +33,7 @@ export async function POST(request: NextRequest) {
     }
 
     const llmService = new LLMService();
-    const result = await llmService.generateTemplate(body.settings, body.query);
+    const result = await llmService.generateTemplate(await getSavedLLMSettings(user), body.query);
 
     if (!result.success) {
       return NextResponse.json(

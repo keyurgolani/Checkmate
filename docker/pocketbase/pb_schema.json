@@ -70,8 +70,8 @@
       "onlyVerified": false,
       "requireEmail": true
     },
-    "listRule": "",
-    "viewRule": "",
+    "listRule": "id = @request.auth.id",
+    "viewRule": "id = @request.auth.id",
     "createRule": "",
     "updateRule": "id = @request.auth.id",
     "deleteRule": "id = @request.auth.id"
@@ -129,8 +129,8 @@
     ],
     "listRule": "owner = @request.auth.id",
     "viewRule": "owner = @request.auth.id",
-    "createRule": "@request.auth.id != ''",
-    "updateRule": "owner = @request.auth.id",
+    "createRule": "@request.auth.id != '' && owner = @request.auth.id",
+    "updateRule": "owner = @request.auth.id && (@request.body.owner:isset = false || @request.body.owner = owner)",
     "deleteRule": "owner = @request.auth.id"
   },
   {
@@ -255,10 +255,10 @@
         }
       }
     ],
-    "listRule": "visibility = 'public' || owner = @request.auth.id || (visibility = 'shared' && @collection.collaborators.blueprint = id && @collection.collaborators.user = @request.auth.id && @collection.collaborators.acceptedAt != '')",
-    "viewRule": "visibility = 'public' || owner = @request.auth.id || (visibility = 'shared' && @collection.collaborators.blueprint = id && @collection.collaborators.user = @request.auth.id && @collection.collaborators.acceptedAt != '')",
-    "createRule": "@request.auth.id != ''",
-    "updateRule": "owner = @request.auth.id || (@collection.collaborators.blueprint = id && @collection.collaborators.user = @request.auth.id && @collection.collaborators.permissionLevel ~ 'editor|admin' && @collection.collaborators.acceptedAt != '')",
+    "listRule": "visibility = 'public' || owner = @request.auth.id || (visibility = 'shared' && @collection.collaborators.blueprint ?= id && @collection.collaborators.user ?= @request.auth.id && @collection.collaborators.acceptedAt ?!= '')",
+    "viewRule": "visibility = 'public' || owner = @request.auth.id || (visibility = 'shared' && @collection.collaborators.blueprint ?= id && @collection.collaborators.user ?= @request.auth.id && @collection.collaborators.acceptedAt ?!= '')",
+    "createRule": "@request.auth.id != '' && owner = @request.auth.id && workspace.owner = @request.auth.id",
+    "updateRule": "@request.auth.id != '' && (@request.body.owner:isset = false || @request.body.owner = owner) && ((owner = @request.auth.id && (@request.body.workspace:isset = false || @request.body.workspace.owner = @request.auth.id)) || (visibility != 'private' && (@request.body.workspace:isset = false || @request.body.workspace = workspace) && (@request.body.visibility:isset = false || @request.body.visibility = visibility) && @collection.collaborators.blueprint ?= id && @collection.collaborators.user ?= @request.auth.id && @collection.collaborators.acceptedAt ?!= '' && (@collection.collaborators.permissionLevel ?= 'editor' || @collection.collaborators.permissionLevel ?= 'admin')))",
     "deleteRule": "owner = @request.auth.id"
   },
   {
@@ -363,11 +363,11 @@
         }
       }
     ],
-    "listRule": "@request.auth.id != ''",
-    "viewRule": "@request.auth.id != ''",
-    "createRule": "@request.auth.id != ''",
-    "updateRule": "@request.auth.id != ''",
-    "deleteRule": "@request.auth.id != ''"
+    "listRule": "blueprint.visibility = 'public' || blueprint.owner = @request.auth.id || (blueprint.visibility = 'shared' && @collection.collaborators.blueprint ?= blueprint && @collection.collaborators.user ?= @request.auth.id && @collection.collaborators.acceptedAt ?!= '')",
+    "viewRule": "blueprint.visibility = 'public' || blueprint.owner = @request.auth.id || (blueprint.visibility = 'shared' && @collection.collaborators.blueprint ?= blueprint && @collection.collaborators.user ?= @request.auth.id && @collection.collaborators.acceptedAt ?!= '')",
+    "createRule": "@request.auth.id != '' && (parent = '' || parent.blueprint = blueprint) && (blueprint.owner = @request.auth.id || (blueprint.visibility != 'private' && @collection.collaborators.blueprint ?= blueprint && @collection.collaborators.user ?= @request.auth.id && @collection.collaborators.acceptedAt ?!= '' && (@collection.collaborators.permissionLevel ?= 'editor' || @collection.collaborators.permissionLevel ?= 'admin')))",
+    "updateRule": "@request.auth.id != '' && (@request.body.blueprint:isset = false || @request.body.blueprint = blueprint) && (@request.body.parent:isset = false || @request.body.parent = '' || @request.body.parent.blueprint = blueprint) && (blueprint.owner = @request.auth.id || (blueprint.visibility != 'private' && @collection.collaborators.blueprint ?= blueprint && @collection.collaborators.user ?= @request.auth.id && @collection.collaborators.acceptedAt ?!= '' && (@collection.collaborators.permissionLevel ?= 'editor' || @collection.collaborators.permissionLevel ?= 'admin')))",
+    "deleteRule": "@request.auth.id != '' && (blueprint.owner = @request.auth.id || (blueprint.visibility != 'private' && @collection.collaborators.blueprint ?= blueprint && @collection.collaborators.user ?= @request.auth.id && @collection.collaborators.acceptedAt ?!= '' && (@collection.collaborators.permissionLevel ?= 'editor' || @collection.collaborators.permissionLevel ?= 'admin')))"
   },
   {
     "name": "collaborators",
@@ -425,14 +425,12 @@
         }
       }
     ],
-    "indexes": [
-      "CREATE UNIQUE INDEX idx_collaborators_unique ON collaborators (blueprint, user)"
-    ],
-    "listRule": "@collection.blueprints.id = blueprint && (@collection.blueprints.owner = @request.auth.id || user = @request.auth.id)",
-    "viewRule": "@collection.blueprints.id = blueprint && (@collection.blueprints.owner = @request.auth.id || user = @request.auth.id)",
-    "createRule": "@request.auth.id != '' && @collection.blueprints.id = blueprint && @collection.blueprints.owner = @request.auth.id",
-    "updateRule": "@collection.blueprints.id = blueprint && (@collection.blueprints.owner = @request.auth.id || user = @request.auth.id)",
-    "deleteRule": "@collection.blueprints.id = blueprint && (@collection.blueprints.owner = @request.auth.id || user = @request.auth.id)"
+    "indexes": ["CREATE UNIQUE INDEX idx_collaborators_unique ON collaborators (blueprint, user)"],
+    "listRule": "@request.auth.id != '' && (blueprint.owner = @request.auth.id || user = @request.auth.id)",
+    "viewRule": "@request.auth.id != '' && (blueprint.owner = @request.auth.id || user = @request.auth.id)",
+    "createRule": "@request.auth.id != '' && blueprint.owner = @request.auth.id && user != @request.auth.id && acceptedAt = ''",
+    "updateRule": "@request.auth.id != '' && (@request.body.blueprint:isset = false || @request.body.blueprint = blueprint) && (@request.body.user:isset = false || @request.body.user = user) && ((blueprint.owner = @request.auth.id && @request.body.acceptedAt:isset = false) || (user = @request.auth.id && @request.body.permissionLevel:isset = false && @request.body.invitedAt:isset = false))",
+    "deleteRule": "@request.auth.id != '' && (blueprint.owner = @request.auth.id || user = @request.auth.id)"
   },
   {
     "name": "instances",
@@ -500,8 +498,8 @@
     ],
     "listRule": "user = @request.auth.id",
     "viewRule": "user = @request.auth.id",
-    "createRule": "@request.auth.id != '' && user = @request.auth.id",
-    "updateRule": "user = @request.auth.id",
+    "createRule": "@request.auth.id != '' && user = @request.auth.id && (blueprint.visibility = 'public' || blueprint.owner = @request.auth.id || (blueprint.visibility = 'shared' && @collection.collaborators.blueprint ?= blueprint && @collection.collaborators.user ?= @request.auth.id && @collection.collaborators.acceptedAt ?!= ''))",
+    "updateRule": "user = @request.auth.id && (@request.body.user:isset = false || @request.body.user = user) && (@request.body.blueprint:isset = false || @request.body.blueprint = blueprint)",
     "deleteRule": "user = @request.auth.id"
   },
   {
@@ -619,11 +617,11 @@
         }
       }
     ],
-    "listRule": "@request.auth.id != ''",
-    "viewRule": "@request.auth.id != ''",
-    "createRule": "@request.auth.id != ''",
-    "updateRule": "@request.auth.id != ''",
-    "deleteRule": "@request.auth.id != ''"
+    "listRule": "instance.user = @request.auth.id",
+    "viewRule": "instance.user = @request.auth.id",
+    "createRule": "@request.auth.id != '' && instance.user = @request.auth.id && (parent = '' || parent.instance = instance)",
+    "updateRule": "instance.user = @request.auth.id && (@request.body.instance:isset = false || @request.body.instance = instance) && (@request.body.parent:isset = false || @request.body.parent = '' || @request.body.parent.instance = instance)",
+    "deleteRule": "instance.user = @request.auth.id"
   },
   {
     "name": "notifications",
@@ -647,15 +645,7 @@
         "required": true,
         "options": {
           "maxSelect": 1,
-          "values": [
-            "collaboration_invite",
-            "collaboration_accepted",
-            "collaboration_revoked",
-            "blueprint_updated",
-            "instance_reminder",
-            "access_request",
-            "system"
-          ]
+          "values": ["collaboration_invite", "collaboration_accepted", "collaboration_revoked", "blueprint_updated", "instance_reminder", "access_request", "system"]
         }
       },
       {
@@ -695,8 +685,8 @@
     ],
     "listRule": "user = @request.auth.id",
     "viewRule": "user = @request.auth.id",
-    "createRule": "@request.auth.id != ''",
-    "updateRule": "user = @request.auth.id",
+    "createRule": null,
+    "updateRule": "user = @request.auth.id && (@request.body.user:isset = false || @request.body.user = user)",
     "deleteRule": "user = @request.auth.id"
   },
   {
@@ -721,14 +711,7 @@
         "required": true,
         "options": {
           "maxSelect": 1,
-          "values": [
-            "blueprint",
-            "item",
-            "instance",
-            "instanceItem",
-            "collaborator",
-            "workspace"
-          ]
+          "values": ["blueprint", "item", "instance", "instanceItem", "collaborator", "workspace"]
         }
       },
       {
@@ -747,16 +730,7 @@
         "required": true,
         "options": {
           "maxSelect": 1,
-          "values": [
-            "create",
-            "update",
-            "delete",
-            "complete",
-            "uncomplete",
-            "invite",
-            "accept",
-            "revoke"
-          ]
+          "values": ["create", "update", "delete", "complete", "uncomplete", "invite", "accept", "revoke"]
         }
       },
       {
@@ -768,10 +742,83 @@
         }
       }
     ],
-    "listRule": "user = @request.auth.id || (@collection.blueprints.id = resourceId && @collection.blueprints.visibility = 'shared' && @collection.collaborators.blueprint = resourceId && @collection.collaborators.user = @request.auth.id && @collection.collaborators.acceptedAt != '')",
-    "viewRule": "user = @request.auth.id || (@collection.blueprints.id = resourceId && @collection.blueprints.visibility = 'shared' && @collection.collaborators.blueprint = resourceId && @collection.collaborators.user = @request.auth.id && @collection.collaborators.acceptedAt != '')",
-    "createRule": "@request.auth.id != ''",
+    "listRule": "user = @request.auth.id || (@collection.blueprints.id ?= resourceId && @collection.blueprints.visibility ?= 'shared' && @collection.collaborators.blueprint ?= resourceId && @collection.collaborators.user ?= @request.auth.id && @collection.collaborators.acceptedAt ?!= '')",
+    "viewRule": "user = @request.auth.id || (@collection.blueprints.id ?= resourceId && @collection.blueprints.visibility ?= 'shared' && @collection.collaborators.blueprint ?= resourceId && @collection.collaborators.user ?= @request.auth.id && @collection.collaborators.acceptedAt ?!= '')",
+    "createRule": null,
     "updateRule": null,
     "deleteRule": "user = @request.auth.id"
+  },
+  {
+    "name": "providerSecrets",
+    "type": "base",
+    "schema": [
+      {
+        "name": "user",
+        "type": "relation",
+        "required": true,
+        "options": {
+          "collectionId": "_pb_users_auth_",
+          "cascadeDelete": true,
+          "minSelect": null,
+          "maxSelect": 1,
+          "displayFields": []
+        }
+      },
+      {
+        "name": "kind",
+        "type": "select",
+        "required": true,
+        "options": {
+          "maxSelect": 1,
+          "values": ["llm", "webResearch"]
+        }
+      },
+      {
+        "name": "provider",
+        "type": "text",
+        "required": true,
+        "options": {
+          "min": null,
+          "max": 50,
+          "pattern": ""
+        }
+      },
+      {
+        "name": "baseUrl",
+        "type": "text",
+        "required": false,
+        "options": {
+          "min": null,
+          "max": 2000,
+          "pattern": ""
+        }
+      },
+      {
+        "name": "ciphertext",
+        "type": "text",
+        "required": true,
+        "options": {
+          "min": null,
+          "max": 8000,
+          "pattern": ""
+        }
+      },
+      {
+        "name": "lastFour",
+        "type": "text",
+        "required": false,
+        "options": {
+          "min": null,
+          "max": 4,
+          "pattern": ""
+        }
+      }
+    ],
+    "indexes": ["CREATE UNIQUE INDEX idx_provider_secrets_unique ON providerSecrets (user, kind)"],
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null
   }
 ]

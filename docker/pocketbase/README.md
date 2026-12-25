@@ -4,6 +4,8 @@ This directory contains the PocketBase configuration for CheckMate.
 
 ## Collections
 
+See [ACCESS_RULES.md](ACCESS_RULES.md) for who can read and change what.
+
 ### Core Collections (Task 2.1)
 
 #### 1. Users (Auth Collection)
@@ -24,12 +26,6 @@ Container for organizing blueprints:
 - `settings` (json) - Workspace settings
 - `isArchived` (bool) - Archive status
 
-**Access Rules:**
-
-- List/View: Owner only
-- Create: Any authenticated user
-- Update/Delete: Owner only
-
 #### 3. Blueprints
 
 Checklist templates:
@@ -46,12 +42,6 @@ Checklist templates:
 - `ratingSum` (number) - Sum of ratings
 - `ratingCount` (number) - Number of ratings
 
-**Access Rules:**
-
-- List/View: Public blueprints OR owner (shared rules added in task 2.2)
-- Create: Any authenticated user
-- Update/Delete: Owner only (editor rules added in task 2.2)
-
 #### 4. Items
 
 Checklist items with hierarchical support:
@@ -65,20 +55,13 @@ Checklist items with hierarchical support:
 - `position` (number, required) - Sort order
 - `metadata` (json) - Additional metadata
 
-**Access Rules:**
-
-- Inherits from parent blueprint's visibility
-
 ## Setup
 
-### Option 1: Automatic Setup (with admin credentials)
+### Option 1: Automatic
+
+The app applies `pb_schema.json`, including the access rules, every time it starts. To do it by hand, set `PB_ADMIN_EMAIL` and `PB_ADMIN_PASSWORD` and run:
 
 ```bash
-# Set admin credentials
-export PB_ADMIN_EMAIL="admin@example.com"
-export PB_ADMIN_PASSWORD="your-password"
-
-# Run setup script
 npm run pocketbase:setup
 ```
 
@@ -115,6 +98,10 @@ The migration script will:
 - Update existing collections if schema has changed
 - Skip collections that are already up-to-date
 - Exit with appropriate codes for CI/CD (0=success, 1=connection error, 2=schema error)
+
+## Migrations
+
+`pb_migrations/` is copied into the image, and PocketBase runs each file once when it starts. They bring the rules of an existing database up to date even before the app connects. When you change a rule in `pb_schema.json`, add a migration that does the same.
 
 ## Schema File
 

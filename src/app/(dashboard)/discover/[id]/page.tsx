@@ -16,6 +16,7 @@ import { TemplateService } from "@/lib/services/template";
 import { ItemService } from "@/lib/services/item";
 import { Item, Collections } from "@/lib/pocketbase-types";
 import { createAdminClient } from "@/lib/pocketbase";
+import { getPublicProfiles } from "@/lib/services/public-profiles";
 import { notFound } from "next/navigation";
 import { TemplateDetailClient } from "./template-detail-client";
 
@@ -35,7 +36,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
   let items: Item[] = [];
 
   // 1. Try to get full template access
-  const result = await templateService.getById(id, "owner");
+  const result = await templateService.getById(id);
 
   if (result.success && result.data) {
     template = result.data;
@@ -95,6 +96,10 @@ export default async function TemplateDetailPage({ params }: PageProps) {
     }
   }
 
+  const owner = await getPublicProfiles(await createAdminClient(), [template.owner])
+    .then((profiles) => profiles.get(template.owner))
+    .catch(() => undefined);
+
   // Format items for display
   const formattedItems = items.map((item) => ({
     id: item.id,
@@ -127,12 +132,8 @@ export default async function TemplateDetailPage({ params }: PageProps) {
     ratingCount: template.ratingCount,
     createdAt: template.created,
     updatedAt: template.updated,
-    owner: template.expand?.owner
-      ? {
-          id: template.expand.owner.id,
-          displayName: template.expand.owner.displayName,
-          avatarUrl: template.expand.owner.avatarUrl,
-        }
+    owner: owner
+      ? { id: owner.id, displayName: owner.displayName, avatarUrl: owner.avatarUrl }
       : null,
   };
 

@@ -24,8 +24,8 @@ import PocketBase from 'pocketbase';
 
 const POCKETBASE_URL = process.env.POCKETBASE_URL || 'http://127.0.0.1:8090';
 const DEFAULT_PASSWORD = 'TestPassword123!';
-const ADMIN_EMAIL = process.env.PB_ADMIN_EMAIL || 'admin@checkmate.dev';
-const ADMIN_PASSWORD = process.env.PB_ADMIN_PASSWORD || 'password123456';
+const ADMIN_EMAIL = process.env.PB_ADMIN_EMAIL ?? '';
+const ADMIN_PASSWORD = process.env.PB_ADMIN_PASSWORD ?? '';
 
 // Disable auto-cancellation for multiple requests
 const pb = new PocketBase(POCKETBASE_URL);

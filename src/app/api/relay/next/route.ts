@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerAuth } from '@/lib/server-auth';
+import { getVerifiedServerAuth } from '@/lib/server-auth';
+import { getRelaySecret, SecretConfigError } from '@/lib/server-secrets';
 import { RelayOrchestrator } from '@/lib/services/relay-orchestrator';
-
-const RELAY_SECRET = process.env.RELAY_TOKEN_SECRET || 'checkmate-relay-default-secret-change-me!!';
+import { errorMessage } from '@/lib/utils';
 
 export async function POST(request: NextRequest) {
   try {
-    const { isAuthenticated } = await getServerAuth();
-    if (!isAuthenticated) {
+    const { user } = await getVerifiedServerAuth();
+    if (!user) {
       return NextResponse.json(
         { success: false, error: { code: 'AUTH_001', message: 'Authentication required' } },
         { status: 401 }
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const orchestrator = new RelayOrchestrator(RELAY_SECRET);
+    const orchestrator = new RelayOrchestrator(getRelaySecret(), user.id);
 
     if (error) {
       return NextResponse.json({
@@ -43,6 +43,14 @@ export async function POST(request: NextRequest) {
     const result = await orchestrator.advanceWorkflow(token, response);
     return NextResponse.json(result);
   } catch (error) {
+    if (error instanceof SecretConfigError) {
+      console.error(`[Relay] ${error.message}`);
+      return NextResponse.json(
+        { relay: false, result: { success: false, error: { code: 'RELAY_CONFIG', message: 'This server is not set up for local AI services. Ask its administrator to set RELAY_TOKEN_SECRET.' } } },
+        { status: 503 }
+      );
+    }
+
     const message = error instanceof Error ? error.message : 'Unknown error';
 
     if (message.includes('expired') || message.includes('invalid') || message.includes('Invalid')) {
@@ -52,7 +60,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.error('Relay next error:', error);
+    console.error('Relay next error:', errorMessage(error));
     return NextResponse.json(
       { relay: false, result: { success: false, error: { code: 'RELAY_002', message: 'Failed to advance relay workflow' } } },
       { status: 500 }
