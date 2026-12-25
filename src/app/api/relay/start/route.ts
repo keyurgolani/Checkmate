@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerAuth } from '@/lib/server-auth';
+import { getVerifiedServerAuth } from '@/lib/server-auth';
+import { getRelaySecret, SecretConfigError } from '@/lib/server-secrets';
+import { getDraftLLMSettings, getSavedLLMSettings } from '@/lib/api/llm-settings';
 import { RelayOrchestrator } from '@/lib/services/relay-orchestrator';
-
-const RELAY_SECRET = process.env.RELAY_TOKEN_SECRET || 'checkmate-relay-default-secret-change-me!!';
+import { errorMessage } from '@/lib/utils';
 
 export async function POST(request: NextRequest) {
   try {
-    const { isAuthenticated } = await getServerAuth();
-    if (!isAuthenticated) {
+    const { user } = await getVerifiedServerAuth();
+    if (!user) {
       return NextResponse.json(
         { success: false, error: { code: 'AUTH_001', message: 'Authentication required' } },
         { status: 401 }
@@ -15,21 +16,32 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { operation, settings, ...params } = body;
+    const { operation, settings: draft, ...params } = body;
 
-    if (!operation || !settings) {
+    if (!operation) {
       return NextResponse.json(
-        { success: false, error: { code: 'VALIDATION_001', message: 'Operation and settings are required' } },
+        { success: false, error: { code: 'VALIDATION_001', message: 'Operation is required' } },
         { status: 400 }
       );
     }
 
-    const orchestrator = new RelayOrchestrator(RELAY_SECRET);
+    const orchestrator = new RelayOrchestrator(getRelaySecret(), user.id);
+    const settings = operation === 'models'
+      ? await getDraftLLMSettings(user, draft ?? {})
+      : await getSavedLLMSettings(user);
     const result = await orchestrator.startWorkflow(operation, settings, params);
 
     return NextResponse.json(result);
   } catch (error) {
-    console.error('Relay start error:', error);
+    if (error instanceof SecretConfigError) {
+      console.error(`[Relay] ${error.message}`);
+      return NextResponse.json(
+        { relay: false, result: { success: false, error: { code: 'RELAY_CONFIG', message: 'This server is not set up for local AI services. Ask its administrator to set RELAY_TOKEN_SECRET.' } } },
+        { status: 503 }
+      );
+    }
+
+    console.error('Relay start error:', errorMessage(error));
     return NextResponse.json(
       { relay: false, result: { success: false, error: { code: 'RELAY_001', message: 'Failed to start relay workflow' } } },
       { status: 500 }

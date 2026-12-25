@@ -91,7 +91,13 @@ export enum WebResearchProvider {
 export interface WebResearchSettings {
   enabled: boolean;
   provider: WebResearchProvider | null;
+  /** Only set while a new key is on its way to the server; never stored. */
   apiKey: string | null;
+  /** A key is saved on the server. */
+  hasApiKey?: boolean;
+  apiKeyLastFour?: string | null;
+  /** Asks the server to delete the saved key. */
+  removeApiKey?: boolean;
   /** Base URL for self-hosted providers like SearXNG */
   baseUrl?: string | null;
   /** Whether this provider is running on the user's local network */
@@ -124,7 +130,13 @@ export interface LLMModel {
 
 export interface LLMSettings {
   provider: LLMProvider | null;
+  /** Only set while a new key is on its way to the server; never stored. */
   apiKey: string | null;
+  /** A key is saved on the server. */
+  hasApiKey?: boolean;
+  apiKeyLastFour?: string | null;
+  /** Asks the server to delete the saved key. */
+  removeApiKey?: boolean;
   baseUrl?: string | null; // For Ollama custom URL or OpenAI-compatible base URL
   selectedModel: string | null;
   selfHosted?: boolean; // true for ollama, configurable for openai-compatible

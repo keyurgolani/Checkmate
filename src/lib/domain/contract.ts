@@ -9,7 +9,7 @@
  * rule, is a major bump. Additions are minor. A cited rule changes only
  * through a superseding decision record and a bump.
  */
-export const DOMAIN_CONTRACT_VERSION = '1.0.0';
+export const DOMAIN_CONTRACT_VERSION = '1.1.0';
 
 type Epic =
   | '00' | '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09' | '10' | '11'

@@ -158,9 +158,13 @@ export class CollaborationService {
   private pb: PocketBase;
   private notificationService: NotificationService;
 
-  constructor(pb?: PocketBase) {
+  /**
+   * @param systemPb - Superuser client for notifications to other people, which
+   *   users cannot create themselves. Needed to invite, update and revoke.
+   */
+  constructor(pb?: PocketBase, systemPb?: PocketBase) {
     this.pb = pb ?? getPocketBaseClient();
-    this.notificationService = new NotificationService(this.pb);
+    this.notificationService = new NotificationService(systemPb ?? this.pb);
   }
 
   /**
@@ -223,7 +227,7 @@ export class CollaborationService {
         const users = await lookupDb
           .collection(Collections.USERS)
           .getList<User>(1, 1, {
-            filter: `email = "${input.email}"`,
+            filter: lookupDb.filter('email = {:email}', { email: input.email }),
           });
 
         if (users.items.length === 0) {

@@ -11,6 +11,8 @@ export interface RequestSpec {
 
 export function isLLMSelfHosted(settings: LLMSettings): boolean {
   if (!settings.provider) return false;
+  // A request that needs a key goes through the server, so that the key never reaches the browser.
+  if (settings.provider === 'openai-compatible' && (settings.apiKey || settings.hasApiKey)) return false;
   if (settings.provider === 'ollama' || settings.provider === 'openai-compatible') {
     return settings.selfHosted ?? true;
   }

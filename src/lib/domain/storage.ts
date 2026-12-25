@@ -25,25 +25,28 @@ export const SCHEMA_SOURCES = ['pb_schema', 'setup-pocketbase', 'create-collecti
 export type SchemaSource = (typeof SCHEMA_SOURCES)[number];
 
 /**
- * The three ways a baseline database gets its schema (#31): pb_schema.json,
- * which schema-init.ts and import-schema.ts load, and the two setup scripts,
- * which #81 (CHECKMATE-18.2 · gate 1) retires. Every name here holds in all
- * three unless its entry says where it is present.
+ * The three ways an existing database got its schema (#31): pb_schema.json,
+ * which schema-init.ts and import-schema.ts load, and two setup scripts that
+ * are gone. Databases they created are still around, so every name here holds
+ * in all three unless its entry says where it is present.
  */
 export const INSTALL_VARIANTS = ['pb_schema', 'setup-pocketbase', 'create-collections'] as const satisfies readonly SchemaSource[];
 export type InstallVariant = (typeof INSTALL_VARIANTS)[number];
 
-/** The file each install variant's schema comes from, repo-relative. */
+/**
+ * The file each install variant's schema comes from, repo-relative. For the
+ * retired scripts it is a snapshot of the fields they declared.
+ */
 export const INSTALL_VARIANT_SOURCES: Readonly<Record<InstallVariant, string>> = {
   pb_schema: 'docker/pocketbase/pb_schema.json',
-  'setup-pocketbase': 'scripts/setup-pocketbase.ts',
-  'create-collections': 'scripts/create-collections.ts',
+  'setup-pocketbase': 'src/test/fixtures/install-variants/setup-pocketbase.json',
+  'create-collections': 'src/test/fixtures/install-variants/create-collections.json',
 };
 
 /**
  * Fields every row has in every install variant. create-collections.ts
- * declares the two autodates, schema-init.ts and import-schema.ts add them to
- * pb_schema.json's collections, and setup-pocketbase.ts writes the pre-0.23
+ * declared the two autodates, schema-init.ts and import-schema.ts add them to
+ * pb_schema.json's collections, and setup-pocketbase.ts wrote the pre-0.23
  * collection format, where every record had them built in.
  */
 export const ROW_FIELDS = ['id', 'created', 'updated'] as const;
@@ -66,13 +69,19 @@ export const STORAGE_COLLECTIONS = {
   runSteps: 'instanceItems',
   notifications: 'notifications',
   activityLog: 'activityLog',
+  providerSecrets: 'providerSecrets',
 } as const;
 
 export type CollectionKey = keyof typeof STORAGE_COLLECTIONS;
+
+/** Collections only some install variants declare. The app adds them to older databases when it starts. */
+export const COLLECTION_PRESENT_IN: Readonly<Partial<Record<CollectionKey, readonly SchemaSource[]>>> = {
+  providerSecrets: ['pb_schema'],
+};
 export type StorageCollection = (typeof STORAGE_COLLECTIONS)[CollectionKey];
 
 /**
- * The collection names services use, from pocketbase-types.ts. The first nine
+ * The collection names services use, from pocketbase-types.ts. The first ten
  * keys are the canonical names in constant case. `ITEMS`, `CHECKLISTS` and
  * `CHECKLIST_ITEMS` predate the glossary and stay until 04.1, 05.2 and 07.x
  * rebuild the services that read them. The ratchet counts every use of the
@@ -88,6 +97,7 @@ export const Collections = {
   RUN_STEPS: STORAGE_COLLECTIONS.runSteps,
   NOTIFICATIONS: STORAGE_COLLECTIONS.notifications,
   ACTIVITY_LOG: STORAGE_COLLECTIONS.activityLog,
+  PROVIDER_SECRETS: STORAGE_COLLECTIONS.providerSecrets,
   /** @deprecated Use `Collections.TEMPLATE_STEPS`. */
   ITEMS: STORAGE_COLLECTIONS.templateSteps,
   /** @deprecated Use `Collections.RUNS`. */
@@ -243,7 +253,9 @@ function storageName(
  * test 5 checks that each has a map entry.
  */
 export const STORAGE_NAMES: readonly StorageName[] = [
-  ...Object.entries(STORAGE_COLLECTIONS).map(([canonical, storage]) => storageName('collection', storage, storage, canonical)),
+  ...Object.entries(STORAGE_COLLECTIONS).map(([canonical, storage]) =>
+    storageName('collection', storage, storage, canonical, COLLECTION_PRESENT_IN[canonical as CollectionKey]),
+  ),
   ...Object.entries(STORAGE_FIELDS).flatMap(([collection, fields]) =>
     Object.entries(fields).map(([canonical, storage]) =>
       storageName('field', `${STORAGE_COLLECTIONS[collection as CollectionKey]}.${storage}`, storage, canonical),

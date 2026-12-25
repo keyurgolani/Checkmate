@@ -8,7 +8,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerAuth } from '@/lib/server-auth';
+import { createSuperuserClient } from '@/lib/pocketbase';
+import { getVerifiedServerAuth } from '@/lib/server-auth';
 import { CollaborationService, CollaborationErrorCodes } from '@/lib/services/collaboration';
 import { PermissionLevel } from '@/lib/pocketbase-types';
 
@@ -93,7 +94,7 @@ export async function PUT(
     const { id: collaboratorId } = await context.params;
 
     // Require authentication
-    const { isAuthenticated, user, pb } = await getServerAuth();
+    const { isAuthenticated, user, pb } = await getVerifiedServerAuth();
 
     if (!isAuthenticated || !user) {
       return NextResponse.json(
@@ -128,7 +129,7 @@ export async function PUT(
     }
 
     // Create service
-    const collaborationService = new CollaborationService(pb);
+    const collaborationService = new CollaborationService(pb, await createSuperuserClient());
 
     // Update the collaborator's permission
     const result = await collaborationService.updatePermission(
@@ -203,7 +204,7 @@ export async function DELETE(
     const { id: collaboratorId } = await context.params;
 
     // Require authentication
-    const { isAuthenticated, user, pb } = await getServerAuth();
+    const { isAuthenticated, user, pb } = await getVerifiedServerAuth();
 
     if (!isAuthenticated || !user) {
       return NextResponse.json(
@@ -220,7 +221,7 @@ export async function DELETE(
     }
 
     // Create service
-    const collaborationService = new CollaborationService(pb);
+    const collaborationService = new CollaborationService(pb, await createSuperuserClient());
 
     // Revoke the collaborator's access
     const result = await collaborationService.revoke(collaboratorId);

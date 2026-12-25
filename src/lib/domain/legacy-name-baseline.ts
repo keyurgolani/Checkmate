@@ -24,7 +24,6 @@ export const LEGACY_NAME_BASELINE: Readonly<Record<string, number>> = {
   'src/app/(dashboard)/workspaces/[id]/actions.ts': 4,
   'src/app/(dashboard)/workspaces/[id]/page.tsx': 3,
   'src/app/(print)/checklists/[id]/print/page.tsx': 3,
-  'src/app/api/auth/demo-reset/route.ts': 4,
   'src/app/api/checklists/[id]/items/[itemId]/toggle/route.ts': 4,
   'src/app/api/checklists/[id]/route.ts': 6,
   'src/app/api/checklists/route.ts': 7,

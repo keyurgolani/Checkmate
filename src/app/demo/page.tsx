@@ -6,8 +6,6 @@ import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { LogoLink } from "@/components/ui/logo";
 
-const DEMO_EMAIL = process.env.NEXT_PUBLIC_DEMO_USER_EMAIL || "demo@checkmate.local";
-
 export default function DemoPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -15,15 +13,7 @@ export default function DemoPage() {
   useEffect(() => {
     (async () => {
       try {
-        const response = await fetch("/api/auth/signin", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: DEMO_EMAIL,
-            password: "demo_checkmate_2026",
-          }),
-        });
-
+        const response = await fetch("/api/auth/demo", { method: "POST" });
         const data = await response.json();
 
         if (!response.ok || !data.success) {

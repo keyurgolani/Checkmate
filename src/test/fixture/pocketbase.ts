@@ -35,6 +35,7 @@ export const BASELINE_COLLECTIONS = [
   'instanceItems',
   'notifications',
   'activityLog',
+  'providerSecrets',
 ] as const;
 
 /** Parent of every fixture run directory. Each start removes runs whose owner died. */
@@ -79,8 +80,8 @@ export interface PocketBaseFixture {
   admin(): PocketBase;
   /** Creates a user through the superuser. */
   seedUser(options?: SeedUserOptions): Promise<SeededUser>;
-  /** Stops and starts PocketBase on the same data directory and port. */
-  restart(): Promise<void>;
+  /** Stops and starts PocketBase on the same data directory and port, optionally with other migrations. */
+  restart(options?: { migrationsDir?: string }): Promise<void>;
   /** Stops PocketBase and deletes the run directory and superuser file. */
   stop(): Promise<void>;
 }
@@ -200,9 +201,10 @@ function createHandle(
     adminToken,
     admin: () => adminClient(server.url, adminToken),
     seedUser: (options) => seedUser(server.url, adminToken, options),
-    async restart() {
+    async restart(options = {}) {
       if (stopped) throw new Error('restart(): this fixture was stopped');
       await server.stop();
+      if (options.migrationsDir) server.useMigrations(path.resolve(options.migrationsDir));
       await server.start(server.port);
     },
     async stop() {
@@ -221,7 +223,7 @@ class Server {
 
   constructor(
     private readonly binary: string,
-    private readonly dirs: Directories,
+    private dirs: Directories,
     private readonly runDir: string,
     private readonly detached: boolean,
     private readonly startTimeoutMs: number,
@@ -238,6 +240,11 @@ class Server {
   get pid(): number {
     if (!this.child?.pid) throw new Error('PocketBase is not running');
     return this.child.pid;
+  }
+
+  /** Applies the migrations in `dir` from the next start on. */
+  useMigrations(dir: string): void {
+    this.dirs = { ...this.dirs, migrations: dir };
   }
 
   /** Starts on `port`, or on a free port, retrying when another process takes it first. */

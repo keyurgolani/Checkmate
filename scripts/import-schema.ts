@@ -8,8 +8,8 @@
  * 
  * Usage:
  *   npm run setup:schema
- *   # or with explicit credentials:
- *   PB_ADMIN_EMAIL=admin@checkmate.dev PB_ADMIN_PASSWORD=password123456 npx tsx scripts/import-schema.ts
+ *
+ * PB_ADMIN_EMAIL and PB_ADMIN_PASSWORD are read from the environment or .env.local.
  */
 
 import fs from 'fs';
@@ -69,6 +69,7 @@ const COLLECTION_ORDER = [
   'instanceItems',
   'notifications',
   'activityLog',
+  'providerSecrets',
 ];
 
 async function main() {

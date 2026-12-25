@@ -2,8 +2,8 @@
   "$comment": "SHA-256 of each access rule PocketBase serves for the baseline schema, checked by src/test/backend-verification.test.ts. A rule is hashed as JSON after collapsing whitespace runs to one space and trimming, so a null rule hashes as null. A PR that changes a rule on purpose updates its pin in the same PR; the failing test prints the served digest.",
   "collections": {
     "users": {
-      "listRule": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
-      "viewRule": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+      "listRule": "ca16f331e7bd6a24fbd72ff8aa3884fa1b67d4deaf7dadaf68b7092d499f2ccb",
+      "viewRule": "ca16f331e7bd6a24fbd72ff8aa3884fa1b67d4deaf7dadaf68b7092d499f2ccb",
       "createRule": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
       "updateRule": "ca16f331e7bd6a24fbd72ff8aa3884fa1b67d4deaf7dadaf68b7092d499f2ccb",
       "deleteRule": "ca16f331e7bd6a24fbd72ff8aa3884fa1b67d4deaf7dadaf68b7092d499f2ccb",
@@ -13,58 +13,65 @@
     "workspaces": {
       "listRule": "448527d284758687795e9c6962d568bcb76ebc9f04a90bfaceac443169a582b4",
       "viewRule": "448527d284758687795e9c6962d568bcb76ebc9f04a90bfaceac443169a582b4",
-      "createRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d",
-      "updateRule": "448527d284758687795e9c6962d568bcb76ebc9f04a90bfaceac443169a582b4",
+      "createRule": "370d7c23b80763fecb4d556499e5c674e135c03c0984e9cf33e8c75267757616",
+      "updateRule": "15ed056c77e3bb78dbfffa6597f22bb5ea2cb57401556218582d1af5e2596b75",
       "deleteRule": "448527d284758687795e9c6962d568bcb76ebc9f04a90bfaceac443169a582b4"
     },
     "blueprints": {
-      "listRule": "04eeeb7558fa7fa35a09828a50057898df9b98676f20a8e6f0d7fd7c76b67b40",
-      "viewRule": "04eeeb7558fa7fa35a09828a50057898df9b98676f20a8e6f0d7fd7c76b67b40",
-      "createRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d",
-      "updateRule": "7a6d118d1a590a4ee4b7397fc40006329ab6a866561419f50db06f40cbb23cca",
+      "listRule": "5b1a9f6dec0ebccfb8e9e783037d39631df64faf2780f3e8d98789bb3df9e1eb",
+      "viewRule": "5b1a9f6dec0ebccfb8e9e783037d39631df64faf2780f3e8d98789bb3df9e1eb",
+      "createRule": "4cccc6df4828033d7ec965128804b940e12aa655fa010a09487157be5306f978",
+      "updateRule": "72ee96cca019ff946e2a5d6d1e07740b8769ea2b218de95a7620ad12f8275753",
       "deleteRule": "448527d284758687795e9c6962d568bcb76ebc9f04a90bfaceac443169a582b4"
     },
     "items": {
-      "listRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d",
-      "viewRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d",
-      "createRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d",
-      "updateRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d",
-      "deleteRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d"
+      "listRule": "840b7c7cb28496a5fd8ca166dba6112e4a92ecd6e3cf8b1baebb32a2767a3905",
+      "viewRule": "840b7c7cb28496a5fd8ca166dba6112e4a92ecd6e3cf8b1baebb32a2767a3905",
+      "createRule": "d2a49227bade925e5fe2814f229f4df3d2c287eb6163c6c9d898acb38f316477",
+      "updateRule": "86ef9d2e886b895cd975711c161c9d8f95b708c4664858a26d86d00fe9841be6",
+      "deleteRule": "a9d3bc2e0f41623281b8ba91e8da72bb96cd51463c070ddb1925812c4dffa023"
     },
     "collaborators": {
-      "listRule": "bdfbbd765250fd4254be53d7f32dfaaa990c79578c82d2b95f7b9692ee75c0b5",
-      "viewRule": "bdfbbd765250fd4254be53d7f32dfaaa990c79578c82d2b95f7b9692ee75c0b5",
-      "createRule": "9ef2c813b5de82d405733963b3a33f71f192481ffa33b4638dd3c63f1ad99dc5",
-      "updateRule": "bdfbbd765250fd4254be53d7f32dfaaa990c79578c82d2b95f7b9692ee75c0b5",
-      "deleteRule": "bdfbbd765250fd4254be53d7f32dfaaa990c79578c82d2b95f7b9692ee75c0b5"
+      "listRule": "503fbb2a739837e6618cfb52d69cbddae98a6d8a66698ae645411671913cd8a4",
+      "viewRule": "503fbb2a739837e6618cfb52d69cbddae98a6d8a66698ae645411671913cd8a4",
+      "createRule": "78d3d118ca49300400a350c6d0edab8e32d9fe6fd9748a674383f52962016eba",
+      "updateRule": "ad1870f1b42fa74fbb812342bb953a888dab89210442b997e0bd12cd62358c8f",
+      "deleteRule": "503fbb2a739837e6618cfb52d69cbddae98a6d8a66698ae645411671913cd8a4"
     },
     "instances": {
       "listRule": "bc6873159b7417fa96db4a0bc936cf6a5fee0e40d511058ebc7805d27f00228f",
       "viewRule": "bc6873159b7417fa96db4a0bc936cf6a5fee0e40d511058ebc7805d27f00228f",
-      "createRule": "7c2e5c6040cf946ec78dac7d1ec8788121f69a7ddc74e094349685b840b6a41d",
-      "updateRule": "bc6873159b7417fa96db4a0bc936cf6a5fee0e40d511058ebc7805d27f00228f",
+      "createRule": "5966f5172b07a747f252e3c63b78c1eb56972fde3638a810048f8c2d4d3bf313",
+      "updateRule": "8737392fcc7f24d82b495c714d59d49e867611edb1aa8f822257cc0e85749479",
       "deleteRule": "bc6873159b7417fa96db4a0bc936cf6a5fee0e40d511058ebc7805d27f00228f"
     },
     "instanceItems": {
-      "listRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d",
-      "viewRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d",
-      "createRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d",
-      "updateRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d",
-      "deleteRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d"
+      "listRule": "babd3a556824ce244afb52761bdd8a5224f0fd12b3b70af27c73f952f6650d03",
+      "viewRule": "babd3a556824ce244afb52761bdd8a5224f0fd12b3b70af27c73f952f6650d03",
+      "createRule": "e887c033dc83dee7494eca60a80f4cdabe35c09a1359a95d8f187ab99515da59",
+      "updateRule": "e966ef3f53db5f7717d4bebbdb0cf2b5c447caeee54a38083c13755049139bfb",
+      "deleteRule": "babd3a556824ce244afb52761bdd8a5224f0fd12b3b70af27c73f952f6650d03"
     },
     "notifications": {
       "listRule": "bc6873159b7417fa96db4a0bc936cf6a5fee0e40d511058ebc7805d27f00228f",
       "viewRule": "bc6873159b7417fa96db4a0bc936cf6a5fee0e40d511058ebc7805d27f00228f",
-      "createRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d",
-      "updateRule": "bc6873159b7417fa96db4a0bc936cf6a5fee0e40d511058ebc7805d27f00228f",
+      "createRule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "updateRule": "17241d382e4c3b4bdd81d6f43e5e7aa66b2bc5555f5416b5a4c1535fe608d31a",
       "deleteRule": "bc6873159b7417fa96db4a0bc936cf6a5fee0e40d511058ebc7805d27f00228f"
     },
     "activityLog": {
-      "listRule": "c322315e5fa3ae0b3b8a8d24c777c0d5cf507d30e6bb5e734f95737e70ea71b9",
-      "viewRule": "c322315e5fa3ae0b3b8a8d24c777c0d5cf507d30e6bb5e734f95737e70ea71b9",
-      "createRule": "e313302590400d6380193f69abf25e9f34388e0c129b0097722a34c0a029c90d",
+      "listRule": "fcba0889163f79d881ba99e15126d31098549a0f0e351f184e10f781778fe3e6",
+      "viewRule": "fcba0889163f79d881ba99e15126d31098549a0f0e351f184e10f781778fe3e6",
+      "createRule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
       "updateRule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
       "deleteRule": "bc6873159b7417fa96db4a0bc936cf6a5fee0e40d511058ebc7805d27f00228f"
+    },
+    "providerSecrets": {
+      "listRule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "viewRule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "createRule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "updateRule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "deleteRule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
     }
   }
 }

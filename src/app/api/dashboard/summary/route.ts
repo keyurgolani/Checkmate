@@ -6,11 +6,14 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerAuth } from '@/lib/server-auth';
+import { getSavedLLMSettings } from '@/lib/api/llm-settings';
+import { getVerifiedServerAuth } from '@/lib/server-auth';
+import { PreferencesService } from '@/lib/services/preferences';
+import { errorMessage } from '@/lib/utils';
 import { LLMService } from '@/lib/services/llm';
 import { WorkspaceService, type WorkspaceStatistics } from '@/lib/services/workspace';
 import { ChecklistService } from '@/lib/services/checklist';
-import type { DashboardSummary, LLMSettings } from '@/lib/pocketbase-types';
+import type { DashboardSummary } from '@/lib/pocketbase-types';
 import { isLLMSelfHosted } from '@/lib/relay-utils';
 
 // ============================================================================
@@ -40,7 +43,7 @@ export async function GET(request: NextRequest) {
   // Check for force refresh query param
   const forceRefresh = request.nextUrl.searchParams.get('refresh') === 'true';
   
-  const { isAuthenticated, user, pb } = await getServerAuth();
+  const { isAuthenticated, user, pb } = await getVerifiedServerAuth();
   
   if (!isAuthenticated || !user) {
     return NextResponse.json(
@@ -132,9 +135,10 @@ export async function GET(request: NextRequest) {
 
 Be conversational, warm, and motivating. Focus on what they've accomplished and gently encourage next steps. If they have no activity, welcome them and suggest getting started. Keep it under 50 words.`;
 
-    if (isLLMSelfHosted(llmSettings as LLMSettings)) {
+    const settings = await getSavedLLMSettings(user);
+    if (isLLMSelfHosted(settings)) {
       const requestSpec = llmService.buildLLMRequestSpec(
-        llmSettings as LLMSettings,
+        settings,
         '',
         prompt
       );
@@ -146,7 +150,7 @@ Be conversational, warm, and motivating. Focus on what they've accomplished and 
       });
     }
 
-    const result = await llmService.generateText(llmSettings as LLMSettings, prompt);
+    const result = await llmService.generateText(settings, prompt);
     
     if (!result.success || !result.data) {
       return NextResponse.json({
@@ -162,15 +166,7 @@ Be conversational, warm, and motivating. Focus on what they've accomplished and 
       statsSnapshot,
     };
 
-    // Save to user preferences
-    const updatedPreferences = {
-      ...user.preferences,
-      dashboardSummary: newSummary,
-    };
-
-    await pb.collection('users').update(user.id, {
-      preferences: updatedPreferences,
-    });
+    await new PreferencesService(pb).saveDashboardSummary(newSummary);
 
     return NextResponse.json({ 
       success: true, 
@@ -179,7 +175,7 @@ Be conversational, warm, and motivating. Focus on what they've accomplished and 
     });
 
   } catch (error) {
-    console.error('Dashboard summary error:', error);
+    console.error('Dashboard summary error:', errorMessage(error));
     return NextResponse.json({
       success: false,
       error: { message: 'Failed to generate summary' }
@@ -188,7 +184,7 @@ Be conversational, warm, and motivating. Focus on what they've accomplished and 
 }
 
 export async function POST(request: NextRequest) {
-  const { isAuthenticated, user, pb } = await getServerAuth();
+  const { isAuthenticated, user, pb } = await getVerifiedServerAuth();
   if (!isAuthenticated || !user) {
     return NextResponse.json(
       { success: false, error: { message: 'Not authenticated' } },
@@ -222,14 +218,7 @@ export async function POST(request: NextRequest) {
     statsSnapshot,
   };
 
-  const updatedPreferences = {
-    ...user.preferences,
-    dashboardSummary: newSummary,
-  };
-
-  await pb.collection('users').update(user.id, {
-    preferences: updatedPreferences,
-  });
+  await new PreferencesService(pb).saveDashboardSummary(newSummary);
 
   return NextResponse.json({
     success: true,

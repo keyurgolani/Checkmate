@@ -10,6 +10,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import type { ResponseCookie } from 'next/dist/compiled/@edge-runtime/cookies';
+import { hidePreferenceKeys } from './stored-keys';
 
 // ============================================================================
 // Constants
@@ -57,6 +58,12 @@ export interface AuthCookieData {
   };
 }
 
+/** The cookie carries a copy of the preferences, which must not hold provider keys. */
+function withoutKeys(data: AuthCookieData): AuthCookieData {
+  if (!data.model?.preferences) return data;
+  return { ...data, model: { ...data.model, preferences: hidePreferenceKeys(data.model.preferences) } };
+}
+
 // ============================================================================
 // Server-Side Cookie Functions (for use in Server Components and API Routes)
 // ============================================================================
@@ -79,7 +86,7 @@ export async function getAuthCookie(): Promise<AuthCookieData | null> {
     const parsed = JSON.parse(authCookie.value);
     
     if (parsed && typeof parsed.token === 'string' && parsed.token.length > 0) {
-      return parsed as AuthCookieData;
+      return withoutKeys(parsed as AuthCookieData);
     }
     
     return null;
@@ -97,7 +104,7 @@ export async function getAuthCookie(): Promise<AuthCookieData | null> {
 export async function setAuthCookie(data: AuthCookieData): Promise<void> {
   const cookieStore = await cookies();
   
-  cookieStore.set(AUTH_COOKIE_NAME, JSON.stringify(data), {
+  cookieStore.set(AUTH_COOKIE_NAME, JSON.stringify(withoutKeys(data)), {
     ...DEFAULT_COOKIE_OPTIONS,
     maxAge: COOKIE_MAX_AGE,
   });
@@ -188,7 +195,7 @@ export function setAuthCookieOnResponse(
   response: NextResponse,
   data: AuthCookieData
 ): NextResponse {
-  response.cookies.set(AUTH_COOKIE_NAME, JSON.stringify(data), {
+  response.cookies.set(AUTH_COOKIE_NAME, JSON.stringify(withoutKeys(data)), {
     ...DEFAULT_COOKIE_OPTIONS,
     maxAge: COOKIE_MAX_AGE,
   });

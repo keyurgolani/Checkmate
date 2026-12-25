@@ -8,6 +8,7 @@
  * AI responses with live internet search results.
  */
 
+import { errorMessage } from '@/lib/utils';
 import { streamText, type LanguageModel } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createAnthropic } from '@ai-sdk/anthropic';
@@ -231,7 +232,7 @@ export class LLMService {
         return this.webResearchService.formatResultsForPrompt(result.data);
       }
     } catch (caught) {
-      console.warn('Web research failed, continuing without:', caught);
+      console.warn('Web research failed, continuing without:', errorMessage(caught));
     }
 
     return '';
@@ -925,7 +926,7 @@ Provide enhanced versions of ALL ${template.items.length} steps with detailed de
 
       return ok(text);
     } catch (error) {
-      console.error('Text generation error:', error);
+      console.error('Text generation error:', errorMessage(error));
       return err({
         code: LLMErrorCodes.GENERATION_FAILED,
         message: error instanceof Error ? error.message : 'Failed to generate text',
@@ -1246,7 +1247,7 @@ Provide enhanced versions of ALL ${template.items.length} steps with detailed de
       const message = caught instanceof Error ? caught.message : 'Generation failed';
 
       // Log the full error for debugging
-      console.error('LLM Generation Error:', caught);
+      console.error('LLM Generation Error:', errorMessage(caught));
       
       // Check for rate limiting - be more specific to avoid false positives
       const lowerMessage = message.toLowerCase();
@@ -1314,7 +1315,7 @@ Provide enhanced versions of ALL ${template.items.length} steps with detailed de
       return ok(parseResult.data as TemplateImprovements);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'Improvement generation failed';
-      console.error('LLM Improvement Error:', caught);
+      console.error('LLM Improvement Error:', errorMessage(caught));
 
       return err({
         code: LLMErrorCodes.GENERATION_FAILED,
@@ -1378,7 +1379,7 @@ Provide enhanced versions of ALL ${template.items.length} steps with detailed de
       return ok(parseResult.data as StepImprovement);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'Step improvement failed';
-      console.error('LLM Step Improvement Error:', caught);
+      console.error('LLM Step Improvement Error:', errorMessage(caught));
 
       return err({
         code: LLMErrorCodes.GENERATION_FAILED,
@@ -1439,7 +1440,7 @@ Provide enhanced versions of ALL ${template.items.length} steps with detailed de
       return ok(parseResult.data as TemplateEnhancement);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'Template enhancement failed';
-      console.error('LLM Enhancement Error:', caught);
+      console.error('LLM Enhancement Error:', errorMessage(caught));
 
       return err({
         code: LLMErrorCodes.GENERATION_FAILED,

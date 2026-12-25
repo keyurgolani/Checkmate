@@ -69,7 +69,7 @@ describe('RelayOrchestrator', () => {
   let orchestrator: RelayOrchestrator;
 
   beforeEach(() => {
-    orchestrator = new RelayOrchestrator(TEST_SECRET);
+    orchestrator = new RelayOrchestrator(TEST_SECRET, 'user1');
   });
 
   afterEach(() => {

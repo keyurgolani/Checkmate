@@ -16,6 +16,9 @@ RUN mkdir -p /pb/pb_data
 # Copy schema file for auto-import
 COPY pb_schema.json /pb/pb_schema.json
 
+# Copy migrations; PocketBase applies new ones when it starts
+COPY pb_migrations /pb/pb_migrations
+
 # Copy and set up entrypoint script
 COPY entrypoint.sh /pb/entrypoint.sh
 RUN chmod +x /pb/entrypoint.sh

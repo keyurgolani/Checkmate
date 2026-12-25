@@ -1,6 +1,6 @@
 /**
  * CHECKMATE-01.1 (#29): retention classes, purge rules, and the relation
- * matrix for every baseline collection and relation, `instances.workspace`,
+ * matrix for every stored collection and relation, `instances.workspace`,
  * and the planned relations #29 names. A leaf that adds a collection or a
  * relation adds its row here.
  *
@@ -85,8 +85,8 @@ export const PERMANENT_PROOF = ['templateRevisions', 'completionRecords'] as con
 export interface CollectionRetention {
   readonly collection: string;
   readonly class: RetentionClass;
-  /** `baseline`: in pb_schema.json at 9019d17. `planned`: named by a #29 planned relation. */
-  readonly status: 'baseline' | 'planned';
+  /** `baseline`: in pb_schema.json at 9019d17. `added`: in pb_schema.json since. `planned`: named by a #29 planned relation. */
+  readonly status: 'baseline' | 'added' | 'planned';
   /** The leaf that adds a planned collection. */
   readonly addedBy?: LeafId;
   readonly note?: string;
@@ -102,6 +102,7 @@ export const COLLECTIONS: readonly CollectionRetention[] = [
   { collection: 'instanceItems', class: 'history', status: 'baseline' },
   { collection: 'notifications', class: 'operational', status: 'baseline', note: 'Dropped by 12.2.' },
   { collection: 'activityLog', class: 'operational', status: 'baseline', note: 'Dropped by 12.2.' },
+  { collection: 'providerSecrets', class: 'operational', status: 'added', note: 'Encrypted provider keys, one per account and kind.' },
   { collection: 'templateRevisions', class: 'proof', status: 'planned', addedBy: '04.1' },
   { collection: 'runSources', class: 'proof', status: 'planned', addedBy: '07.2' },
   { collection: 'completionRecords', class: 'proof', status: 'planned', addedBy: '10.3' },
@@ -273,4 +274,5 @@ export const RELATIONS: readonly RelationRetention[] = [
   },
   { relation: 'notifications.user', references: 'users', baseline: 'cascade', target: 'cascade', executor: null },
   { relation: 'activityLog.user', references: 'users', baseline: 'cascade', target: 'cascade', executor: null },
+  { relation: 'providerSecrets.user', references: 'users', baseline: 'new', target: 'cascade', executor: null },
 ];

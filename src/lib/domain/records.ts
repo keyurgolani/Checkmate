@@ -111,7 +111,7 @@ export interface TemplateRecord extends RowFields {
   readonly ratingCount: number;
   /** pb_schema installs only. */
   readonly questions?: readonly StoredQuestion[] | null;
-  /** Only setup-pocketbase declares it, but the app writes it (#31). */
+  /** Only setup-pocketbase declared it, but the app writes it (#31). */
   readonly resources?: readonly ResourceLink[] | null;
 }
 
@@ -144,9 +144,9 @@ export interface RunRecord extends RowFields {
   readonly completedAt: string | null;
   /** No install variant declares it, but the app writes it. 18.2 gate 1 adds it (`MAP:instances.workspace`). */
   readonly workspace?: string | null;
-  /** Only setup-pocketbase declares it, but the app writes it. */
+  /** Only setup-pocketbase declared it, but the app writes it. */
   readonly description?: string | null;
-  /** Only setup-pocketbase declares it, but the app writes it. */
+  /** Only setup-pocketbase declared it, but the app writes it. */
   readonly resources?: readonly ResourceLink[] | null;
 }
 

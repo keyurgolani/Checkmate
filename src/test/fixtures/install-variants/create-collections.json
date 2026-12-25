@@ -1,0 +1,102 @@
+[
+  { "name": "workspaces", "fields": [
+    {"name":"owner","type":"relation"},
+    {"name":"name","type":"text"},
+    {"name":"description","type":"text"},
+    {"name":"settings","type":"json"},
+    {"name":"isArchived","type":"bool"},
+    {"name":"created","type":"autodate"},
+    {"name":"updated","type":"autodate"},
+    {"name":"id","type":"text"}
+  ] },
+  { "name": "blueprints", "fields": [
+    {"name":"workspace","type":"relation"},
+    {"name":"owner","type":"relation"},
+    {"name":"title","type":"text"},
+    {"name":"description","type":"editor"},
+    {"name":"visibility","type":"select","values":["private","public","shared"]},
+    {"name":"category","type":"text"},
+    {"name":"tags","type":"json"},
+    {"name":"version","type":"number"},
+    {"name":"instanceCount","type":"number"},
+    {"name":"ratingSum","type":"number"},
+    {"name":"ratingCount","type":"number"},
+    {"name":"created","type":"autodate"},
+    {"name":"updated","type":"autodate"},
+    {"name":"id","type":"text"}
+  ] },
+  { "name": "items", "fields": [
+    {"name":"blueprint","type":"relation"},
+    {"name":"path","type":"text"},
+    {"name":"itemType","type":"select","values":["task","reference"]},
+    {"name":"content","type":"editor"},
+    {"name":"reference","type":"relation"},
+    {"name":"position","type":"number"},
+    {"name":"metadata","type":"json"},
+    {"name":"created","type":"autodate"},
+    {"name":"updated","type":"autodate"},
+    {"name":"parent","type":"relation"},
+    {"name":"id","type":"text"}
+  ] },
+  { "name": "collaborators", "fields": [
+    {"name":"blueprint","type":"relation"},
+    {"name":"user","type":"relation"},
+    {"name":"permissionLevel","type":"select","values":["viewer","editor","admin"]},
+    {"name":"invitedAt","type":"date"},
+    {"name":"acceptedAt","type":"date"},
+    {"name":"created","type":"autodate"},
+    {"name":"updated","type":"autodate"},
+    {"name":"id","type":"text"}
+  ] },
+  { "name": "instances", "fields": [
+    {"name":"blueprint","type":"relation"},
+    {"name":"user","type":"relation"},
+    {"name":"name","type":"text"},
+    {"name":"isSynced","type":"bool"},
+    {"name":"progress","type":"number"},
+    {"name":"completedAt","type":"date"},
+    {"name":"created","type":"autodate"},
+    {"name":"updated","type":"autodate"},
+    {"name":"id","type":"text"}
+  ] },
+  { "name": "instanceItems", "fields": [
+    {"name":"instance","type":"relation"},
+    {"name":"sourceItem","type":"relation"},
+    {"name":"path","type":"text"},
+    {"name":"content","type":"editor"},
+    {"name":"isCompleted","type":"bool"},
+    {"name":"completedAt","type":"date"},
+    {"name":"isCustom","type":"bool"},
+    {"name":"position","type":"number"},
+    {"name":"created","type":"autodate"},
+    {"name":"updated","type":"autodate"},
+    {"name":"parent","type":"relation"},
+    {"name":"id","type":"text"}
+  ] },
+  { "name": "notifications", "fields": [
+    {"name":"user","type":"relation"},
+    {"name":"type","type":"select","values":["collaboration_invite","collaboration_accepted","collaboration_revoked","blueprint_updated","instance_reminder","system"]},
+    {"name":"title","type":"text"},
+    {"name":"message","type":"text"},
+    {"name":"data","type":"json"},
+    {"name":"isRead","type":"bool"},
+    {"name":"created","type":"autodate"},
+    {"name":"updated","type":"autodate"},
+    {"name":"id","type":"text"}
+  ] },
+  { "name": "activityLog", "fields": [
+    {"name":"user","type":"relation"},
+    {"name":"resourceType","type":"select","values":["blueprint","item","instance","instanceItem","collaborator","workspace"]},
+    {"name":"resourceId","type":"text"},
+    {"name":"action","type":"select","values":["create","update","delete","complete","uncomplete","invite","accept","revoke"]},
+    {"name":"metadata","type":"json"},
+    {"name":"created","type":"autodate"},
+    {"name":"updated","type":"autodate"},
+    {"name":"id","type":"text"}
+  ] },
+  { "name": "users", "fields": [
+    {"name":"id","type":"text"},
+    {"name":"created","type":"autodate"},
+    {"name":"updated","type":"autodate"}
+  ] }
+]

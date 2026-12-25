@@ -1,25 +1,25 @@
 /**
  * Schema Initialization Service
  * 
- * Automatically imports PocketBase schema on first app connection.
+ * Applies the collections and access rules of pb_schema.json when the server starts.
  * Handles circular dependencies by creating collections without rules first,
  * then updating rules in a second pass.
  */
 
 import fs from 'fs';
 import path from 'path';
+import type PocketBase from 'pocketbase';
+import { createPocketBaseClient, createSuperuserClient } from '../pocketbase';
 import { buildField, buildAutodateFields } from '../schema/field-builder';
+import { errorMessage } from '../utils';
+import { getDemoAccount } from './demo';
+import { migrateStoredKeys } from './provider-keys';
 
 // Track initialization state
 let isInitialized = false;
 let initializationPromise: Promise<boolean> | null = null;
-let demoUserSeeded = false;
 
-const POCKETBASE_URL = process.env.POCKETBASE_URL || process.env.NEXT_PUBLIC_POCKETBASE_URL || 'http://127.0.0.1:8090';
-const PB_ADMIN_EMAIL = process.env.PB_ADMIN_EMAIL || 'admin@checkmate.local';
-const PB_ADMIN_PASSWORD = process.env.PB_ADMIN_PASSWORD || 'checkmate_admin_2026';
-const DEMO_USER_EMAIL = process.env.DEMO_USER_EMAIL || 'demo@checkmate.local';
-const DEMO_USER_PASSWORD = process.env.DEMO_USER_PASSWORD || 'demo_checkmate_2026';
+const getUrl = () => process.env.POCKETBASE_URL || process.env.NEXT_PUBLIC_POCKETBASE_URL || 'http://127.0.0.1:8090';
 
 // Order collections to handle dependencies
 const COLLECTION_ORDER = [
@@ -32,6 +32,7 @@ const COLLECTION_ORDER = [
   'instanceItems',
   'notifications',
   'activityLog',
+  'providerSecrets',
 ];
 
 interface SchemaCollection {
@@ -50,46 +51,6 @@ interface SchemaCollection {
   updateRule?: string | null;
   deleteRule?: string | null;
   indexes?: string[];
-}
-
-/**
- * Checks if the PocketBase schema is set up
- */
-async function checkSchemaExists(): Promise<boolean> {
-  try {
-    // Try to access the workspaces collection - if it exists, schema is set up
-    const response = await fetch(`${POCKETBASE_URL}/api/collections/workspaces`, {
-      method: 'GET',
-      headers: { 'Content-Type': 'application/json' },
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Authenticates as superuser and returns the token
- */
-async function authenticateAdmin(): Promise<string | null> {
-  try {
-    const response = await fetch(`${POCKETBASE_URL}/api/collections/_superusers/auth-with-password`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identity: PB_ADMIN_EMAIL, password: PB_ADMIN_PASSWORD }),
-    });
-
-    if (!response.ok) {
-      console.warn('[Schema Init] Could not authenticate as admin');
-      return null;
-    }
-
-    const data = await response.json();
-    return data.token;
-  } catch (error) {
-    console.warn('[Schema Init] Admin auth failed:', error);
-    return null;
-  }
 }
 
 /**
@@ -120,9 +81,11 @@ async function loadSchema(): Promise<SchemaCollection[]> {
 }
 
 /**
- * Imports the schema into PocketBase
+ * Imports the schema into PocketBase. Returns false if any part was refused.
  */
 async function importSchema(token: string): Promise<boolean> {
+  const POCKETBASE_URL = getUrl();
+  let complete = true;
   console.log('[Schema Init] 📋 Importing schema...');
 
   const collections = await loadSchema();
@@ -191,7 +154,8 @@ async function importSchema(token: string): Promise<boolean> {
           console.log('[Schema Init]    ✅ Users collection updated');
         } else {
           const error = await updateResponse.text();
-          console.log(`[Schema Init]    ⚠️  Could not update users collection: ${error}`);
+          console.error(`[Schema Init]    ⚠️  Could not update users collection: ${error}`);
+          complete = false;
         }
       }
       continue;
@@ -260,7 +224,8 @@ async function importSchema(token: string): Promise<boolean> {
       console.log(`[Schema Init]    ✅ Created "${collection.name}" (id: ${created.id})`);
     } else {
       const error = await response.text();
-      console.log(`[Schema Init]    ❌ Failed to create "${collection.name}": ${error}`);
+      console.error(`[Schema Init]    ❌ Failed to create "${collection.name}": ${error}`);
+      complete = false;
     }
   }
 
@@ -289,14 +254,16 @@ async function importSchema(token: string): Promise<boolean> {
         console.log('[Schema Init]    ✅ Users rules updated');
       } else {
         const error = await updateResponse.text();
-        console.log(`[Schema Init]    ⚠️  Could not update users rules: ${error}`);
+        console.error(`[Schema Init]    ⚠️  Could not update users rules: ${error}`);
+        complete = false;
       }
       continue;
     }
 
     const collectionId = collectionIdMap.get(collection.name);
     if (!collectionId) {
-      console.log(`[Schema Init] ⏭️  Skipping "${collection.name}" (no ID found)`);
+      console.error(`[Schema Init] ⏭️  Skipping "${collection.name}" (no ID found)`);
+      complete = false;
       continue;
     }
 
@@ -345,12 +312,14 @@ async function importSchema(token: string): Promise<boolean> {
       console.log(`[Schema Init]    ✅ Updated "${collection.name}"`);
     } else {
       const error = await response.text();
-      console.log(`[Schema Init]    ⚠️  Could not update "${collection.name}": ${error}`);
+      console.error(`[Schema Init]    ⚠️  Could not update "${collection.name}": ${error}`);
+      complete = false;
     }
   }
 
-  console.log('[Schema Init] ✅ Schema import complete!');
-  return true;
+  if (complete) console.log('[Schema Init] ✅ Schema import complete!');
+  else console.error('[Schema Init] ❌ Some collections or access rules could not be applied');
+  return complete;
 }
 
 /**
@@ -368,31 +337,17 @@ export async function ensureSchemaInitialized(): Promise<boolean> {
 
   initializationPromise = (async () => {
     try {
-      const schemaExists = await checkSchemaExists();
-      if (schemaExists) {
-        console.log('[Schema Init] ✅ Schema already exists');
-        isInitialized = true;
-        await ensureDemoUserSeeded();
-        return true;
-      }
-
-      console.log('[Schema Init] 📋 Schema not found, importing...');
-
-      const token = await authenticateAdmin();
-      if (!token) {
-        console.error('[Schema Init] ❌ Cannot authenticate as admin');
-        return false;
-      }
-
-      const success = await importSchema(token);
+      const superuser = await createSuperuserClient();
+      const success = await importSchema(superuser.authStore.token);
       if (success) {
         isInitialized = true;
-        await ensureDemoUserSeeded();
+        await moveStoredKeys(superuser);
+        await ensureDemoUser(superuser);
       }
 
       return success;
     } catch (error) {
-      console.error('[Schema Init] ❌ Initialization failed:', error);
+      console.error('[Schema Init] ❌ Initialization failed:', errorMessage(error));
       return false;
     } finally {
       initializationPromise = null;
@@ -402,59 +357,49 @@ export async function ensureSchemaInitialized(): Promise<boolean> {
   return initializationPromise;
 }
 
+/** Encrypts provider keys that earlier versions stored in user records. */
+async function moveStoredKeys(superuser: PocketBase): Promise<void> {
+  try {
+    const { migrated, failed } = await migrateStoredKeys(superuser);
+    if (migrated > 0) console.log(`[Provider Keys] Encrypted the saved keys of ${migrated} user(s)`);
+    if (failed.length > 0) {
+      console.error(`[Provider Keys] ❌ The saved keys of ${failed.length} user(s) are still unencrypted. Set PROVIDER_KEY_SECRET and restart.`);
+    }
+  } catch (error) {
+    console.error('[Provider Keys] ❌ Could not check for unencrypted keys:', errorMessage(error));
+  }
+}
+
 /**
- * Ensures the demo user exists. Idempotent - checks first, creates only if missing.
- * Runs after schema is confirmed ready.
+ * Creates the demo user if one is configured, and keeps its password equal to
+ * the configured one.
  */
-async function ensureDemoUserSeeded(): Promise<void> {
-  if (demoUserSeeded) return;
-  demoUserSeeded = true;
+async function ensureDemoUser(superuser: PocketBase): Promise<void> {
+  const demo = getDemoAccount();
+  if (!demo) return;
+  const { email, password } = demo;
 
   try {
-    const token = await authenticateAdmin();
-    if (!token) {
-      console.warn('[Demo Seed] ⚠️  Cannot authenticate as admin, skipping demo user seed');
+    const users = superuser.collection('users');
+    const [existing] = (await users.getList(1, 1, {
+      filter: superuser.filter('email = {:email}', { email }),
+      fields: 'id',
+    })).items;
+
+    if (!existing) {
+      await users.create({ email, password, passwordConfirm: password, displayName: 'Demo User', emailVisibility: true });
+      console.log('[Demo Seed] ✅ Demo user created');
       return;
     }
 
-    const listResponse = await fetch(
-      `${POCKETBASE_URL}/api/collections/users/records?filter=${encodeURIComponent(`email='${DEMO_USER_EMAIL}'`)}&fields=id`,
-      { headers: { 'Authorization': token } }
-    );
-
-    if (listResponse.ok) {
-      const data = await listResponse.json();
-      if (data.items && data.items.length > 0) {
-        console.log('[Demo Seed] ✅ Demo user already exists');
-        return;
-      }
-    }
-
-    console.log('[Demo Seed] 🎭 Creating demo user...');
-
-    const createResponse = await fetch(`${POCKETBASE_URL}/api/collections/users/records`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': token,
-      },
-      body: JSON.stringify({
-        email: DEMO_USER_EMAIL,
-        password: DEMO_USER_PASSWORD,
-        passwordConfirm: DEMO_USER_PASSWORD,
-        displayName: 'Demo User',
-        emailVisibility: true,
-      }),
-    });
-
-    if (createResponse.ok) {
-      console.log('[Demo Seed] ✅ Demo user created');
-    } else {
-      const error = await createResponse.text();
-      console.warn(`[Demo Seed] ⚠️  Could not create demo user: ${error}`);
+    try {
+      await createPocketBaseClient().collection('users').authWithPassword(email, password);
+    } catch {
+      await users.update(existing.id, { password, passwordConfirm: password });
+      console.log('[Demo Seed] ✅ Demo user password updated');
     }
   } catch (error) {
-    console.warn('[Demo Seed] ⚠️  Error seeding demo user:', error);
+    console.warn('[Demo Seed] ⚠️  Could not set up the demo user:', errorMessage(error));
   }
 }
 
@@ -464,5 +409,4 @@ async function ensureDemoUserSeeded(): Promise<void> {
 export function resetSchemaInitialization(): void {
   isInitialized = false;
   initializationPromise = null;
-  demoUserSeeded = false;
 }
